@@ -80,8 +80,10 @@ export function basculerFavori(storage,id){
 }
 
 // ---------- Partage ----------
+// Domaine officiel des liens partagés (même depuis l'application ou l'adresse vercel.app) ; en local, on garde l'adresse de test.
+function lienBaseOfficielle(){const l=globalThis.location;return l&&/^(localhost|127\.0\.0\.1|\[::1\])$/.test(l.hostname)?l.origin+l.pathname:'https://www.kokiconnect.com/';}
 export function lienFiche(id,base){
- try{const u=new URL(base||(globalThis.location?.origin+globalThis.location?.pathname));u.search='';u.hash='';u.searchParams.set('fiche',id);return u.href;}catch{return '';}
+ try{const u=new URL(base||lienBaseOfficielle());u.search='';u.hash='';u.searchParams.set('fiche',id);return u.href;}catch{return '';}
 }
 export function messagePartage(x,idx,base){
  const v=idx.vendeur?.(x),b=idx.boutique?.(x);

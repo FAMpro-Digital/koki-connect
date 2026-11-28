@@ -26,6 +26,8 @@ test('favoris : stockés sur l\'appareil, identifiants valides seulement',async(
 test('partage : lien vers la fiche, sans données personnelles',async()=>{
  const {lienFiche,messagePartage,lienPartageWhatsApp}=await extras();
  assert.equal(lienFiche(U(2),'https://koki.example/app/?a=1#x'),'https://koki.example/app/?fiche='+U(2));
+ // Sans adresse précisée (application, vercel.app) : toujours le domaine officiel.
+ assert.equal(lienFiche(U(2)),'https://www.kokiconnect.com/?fiche='+U(2));
  const idx={vendeur:()=>({nom:'Boutique Fam'}),boutique:()=>null};
  const m=messagePartage({id:U(2),nom:'Riz',kind:'produits',prix:12500},idx,'https://koki.example/');
  assert.match(m,/Riz.*12\s?500 FCFA.*Boutique Fam.*fiche=/);assert.match(lienPartageWhatsApp({id:U(2),nom:'Riz',kind:'produits'},idx,'https://koki.example/'),/^https:\/\/wa\.me\/\?text=/);

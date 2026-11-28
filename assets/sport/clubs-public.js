@@ -53,7 +53,7 @@ async function page(slug){
    const r=await api().api(c.je_suis?'unfollow':'follow',{club_id:c.id});c.je_suis=r.suivi;c.abonnes+=r.suivi?1:-1;suivre.textContent=c.je_suis?'✓ Abonné':'＋ Suivre';compteur.textContent='👥 '+c.abonnes+' abonné'+(c.abonnes>1?'s':'');}
   catch(e){alert(K.messageErreur(e));}finally{suivre.disabled=false;}},'sp-bouton');
  const compteur=n('span','👥 '+c.abonnes+' abonné'+(c.abonnes>1?'s':''),'kc-meta kc-meta-clair');
- const url=K.lienPartage(location.origin,c.slug);
+ const url=K.lienPartage((/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)?location.origin:'https://www.kokiconnect.com'),c.slug);
  const partager=n('a','Partager sur WhatsApp','sp-bouton sp-bouton-clair');partager.href=K.lienWhatsapp(K.messageWhatsapp(c,url));partager.target='_blank';partager.rel='noopener';
  actions.append(suivre,partager);
  if(c.telephone){const a=n('a','📞 Appeler','sp-bouton sp-bouton-clair');a.href='tel:'+c.telephone.replace(/[^+0-9]/g,'');actions.append(a);}
