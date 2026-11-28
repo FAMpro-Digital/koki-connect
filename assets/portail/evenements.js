@@ -47,7 +47,7 @@ async function ouvrir(){
 }
 
 function telecharger(row,v){
- const contenu=E.ics(row,v,location.origin);if(!contenu)return;const url=URL.createObjectURL(new Blob([contenu],{type:'text/calendar;charset=utf-8'}));
+ const contenu=E.ics(row,v,(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)?location.origin:'https://www.kokiconnect.com'));if(!contenu)return;const url=URL.createObjectURL(new Blob([contenu],{type:'text/calendar;charset=utf-8'}));
  const a=n('a');a.href=url;a.download=(row.titre||'evenement').replace(/[\\/:*?"<>|]/g,'-').slice(0,60)+'.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 function detail(row){
