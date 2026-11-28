@@ -99,6 +99,19 @@
       "fix/clubs-retour": false
     }
   },
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "koki-connect.vercel.app"
+        }
+      ],
+      "destination": "https://www.kokiconnect.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/p/:id",
