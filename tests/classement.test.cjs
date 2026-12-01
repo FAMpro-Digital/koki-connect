@@ -43,7 +43,9 @@ test('catalogue : ordre recommandé et offres similaires',async()=>{
 test('page : module chargé avant le flux, accueil classé, intérêt noté à l’ouverture',()=>{
  const html=fs.readFileSync('index.html','utf8');assert.ok(html.includes('assets/portail/classement.js'));
  const app=fs.readFileSync('assets/portail/app.js','utf8');
- assert.ok(app.includes("if(['Actualités','Annonces','Opportunités'].includes(type))xs=classement(xs);"));
+ assert.ok(app.includes("if(['Annonces','Opportunités'].includes(type))xs=classement(xs);"));
+ assert.ok(app.includes("if(type==='Actualités')xs.sort((a,b)=>Date.parse(b.publication)-Date.parse(a.publication)"));
+ assert.ok(app.includes("xs.slice(0,type==='Actualités'?6:3)"));
  assert.ok(app.includes('KokiClassement?.noter(x,localStorage)'));assert.ok(app.includes('aLireAussi(x,box)'));
 });
 test('notifications ciblées : envoi au compte connecté seulement, refus possible, politique mise à jour',()=>{
