@@ -36,6 +36,7 @@ Les rapports sont dans `tests/e2e/playwright-report/` (ignoré par Git).
 | `specs/auth` | Visiteur sans session ni tentative de connexion |
 | `specs/securite` | CSP appliquée sans violation, styles compris (aucun `style="…"` ni `<style>` toléré), dans toutes les rubriques ; en-têtes de sécurité ; cible fictive |
 | `specs/accessibilite.spec.mjs` | Lien d’évitement, zone `<main>` unique, boutons typés, pictogrammes masqués, bouton Pause du bandeau « À la une » |
+| `specs/accueil-rubriques.spec.mjs` | « Votre quotidien à Koki » à 320, 360, 390 et 430 px : 8 cartes identiques, aucun nom débordant, icônes SVG décoratives, mouvement réduit respecté |
 
 ## Limites et suite
 
