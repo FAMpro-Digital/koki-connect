@@ -11,6 +11,35 @@
   var champ = document.querySelector('.search input[type="search"]'), rapide = el('accueil-rapide');
   if (champ && rapide) champ.addEventListener('input', function () { rapide.hidden = champ.value.trim().length > 0; });
 
+  // ----- « Votre quotidien » : police large (certains téléphones, texte agrandi) -----
+  // Si un nom de rubrique ne tient pas dans sa carte, le bloc passe en 2 colonnes larges (icône au-dessus du nom)
+  // (classe quotidien-large, voir identite.css). Aucune action sur les rubriques elles-mêmes.
+  var quotidien = document.querySelector('.quotidien'), largeurVue = -1;
+  function nomsDebordent() {
+    var noms = quotidien.querySelectorAll('.raccourci:not([hidden]) strong'), plage = document.createRange();
+    for (var i = 0; i < noms.length; i++) {
+      var carte = noms[i].parentNode, style = getComputedStyle(carte), boites, largeur = 0;
+      var place = carte.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      if (style.flexDirection === 'row') place -= noms[i].previousElementSibling.offsetWidth + parseFloat(style.columnGap || 0);
+      plage.selectNodeContents(noms[i]); boites = plage.getClientRects();
+      for (var j = 0; j < boites.length; j++) largeur = Math.max(largeur, boites[j].width);
+      if (largeur > place + 0.5) return true;
+    }
+    return false;
+  }
+  function ajusterQuotidien() {
+    quotidien.classList.remove('quotidien-large');
+    if (nomsDebordent()) quotidien.classList.add('quotidien-large');
+  }
+  if (quotidien && window.ResizeObserver) {
+    // Seul un changement de largeur relance la mesure (le changement de hauteur qu'elle provoque est ignoré).
+    new ResizeObserver(function (entrees) {
+      var largeur = Math.round(entrees[0].contentRect.width);
+      if (largeur !== largeurVue) { largeurVue = largeur; ajusterQuotidien(); }
+    }).observe(quotidien);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterQuotidien);
+  }
+
   // ----- Reprendre -----
   var carte = el('carte-reprendre'), enCours = false;
   function sessionPresente() { try { return !!localStorage.getItem('koki-public-auth'); } catch (e) { return false; } }

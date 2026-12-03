@@ -10,9 +10,12 @@ for (const largeur of LARGEURS) {
     await page.goto('/index.html');
     const tuiles = page.locator('#tableau-de-bord button.raccourci');
     await expect(tuiles).toHaveCount(8);
+    // Largeur réelle du texte (et non de la boîte du nom, qui peut grandir avec un mot trop long), comparée à la carte.
     const mesures = await tuiles.evaluateAll((els) => els.map((b) => {
-      const r = b.getBoundingClientRect(), s = b.querySelector('strong').getBoundingClientRect();
-      return { w: Math.round(r.width), h: Math.round(r.height), deborde: s.left < r.left - 0.5 || s.right > r.right + 0.5 };
+      const r = b.getBoundingClientRect(), plage = document.createRange();
+      plage.selectNodeContents(b.querySelector('strong'));
+      const lignes = [...plage.getClientRects()];
+      return { w: Math.round(r.width), h: Math.round(r.height), deborde: lignes.some((l) => l.left < r.left - 0.5 || l.right > r.right + 0.5) };
     }));
     expect(new Set(mesures.map((m) => m.w + 'x' + m.h)).size, JSON.stringify(mesures)).toBe(1);
     expect(mesures.filter((m) => m.deborde)).toEqual([]);

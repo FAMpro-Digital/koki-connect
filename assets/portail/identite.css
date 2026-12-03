@@ -136,9 +136,18 @@ button, input, select, textarea { font-family: inherit; }
   .raccourci-icone svg { width: 26px; height: 26px; }
   .raccourci strong { font-size: 11.5px; letter-spacing: -.015em; }
 }
+/* Police large (mesurée par accueil-plus.js) : retour aux 2 colonnes larges, icône au-dessus du nom,
+   plutôt qu'un nom qui déborde. Sur tablette et ordinateur : 4 colonnes au lieu de 8. */
+@container quotidien (inline-size >= 18.125em) {
+  .quotidien-large .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quotidien-large .raccourci { flex-direction: column; gap: 8px; min-height: 92px; padding: 12px 6px 10px; text-align: center; }
+  .quotidien-large .raccourci-icone { width: 44px; height: 44px; border-radius: 14px; }
+  .quotidien-large .raccourci-icone svg { width: 25px; height: 25px; }
+  .quotidien-large .raccourci strong { font-size: 13px; letter-spacing: -.01em; }
+}
 @container quotidien (inline-size >= 42.5em) {
-  .quotidien { padding: 16px 12px 12px; }
   .quotidien .quick { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+  .quotidien-large .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 /* Appui : léger fond, puis rétrécissement si les animations sont permises
    (le rétrécissement général des boutons de fluidite.css est neutralisé ici en mouvement réduit). */
