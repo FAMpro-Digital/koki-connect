@@ -52,10 +52,102 @@ button, input, select, textarea { font-family: inherit; }
   box-shadow: var(--koki-ombre);
 }
 
-/* ---------- Raccourcis « Votre quotidien » ---------- */
+/* ---------- Raccourcis « Votre quotidien » ----------
+   Bloc vert Koki, repère orange, cartes blanches. La couleur de chaque rubrique (--rubrique) vient du contrat
+   Rubriques (accueil-base.css) : elle teinte seulement l'icône et son fond.
+   La grille suit la largeur du bloc (container query) : 2 colonnes « icône + nom » sur les petits écrans,
+   4 colonnes, puis 8 en une ligne sur tablette et ordinateur. Sans container queries : 2 colonnes, toujours lisibles. */
+.quotidien {
+  container: quotidien / inline-size;
+  font-size: 1rem; /* les paliers en em suivent la taille du texte choisie par l'utilisateur */
+  margin-top: 4px;
+  padding: 14px 8px 8px;
+  border-radius: 24px;
+  background: var(--koki-vert);
+}
+.section .quotidien > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0 6px;
+  font-size: 18px;
+  line-height: 1.25;
+  color: #fff;
+  text-wrap: balance;
+}
+.quotidien > h2::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--koki-orange);
+}
+.quotidien .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; }
+.quotidien :focus-visible { outline-color: #fff; }
+
 .raccourci {
-  border-radius: 18px;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 6px 16px -8px rgb(23 32 27 / .45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 12px 6px 10px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--koki-encre);
+  text-align: center;
+  box-shadow: 0 1px 1px rgb(0 0 0 / .06), 0 2px 6px -3px rgb(0 0 0 / .14);
+  transition: box-shadow .2s ease-out, background-color .2s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.raccourci-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #eef3f0;
+  color: var(--rubrique, var(--koki-vert));
+  background: color-mix(in srgb, var(--rubrique, var(--koki-vert)) 11%, #fff);
+  color: color-mix(in srgb, var(--rubrique, var(--koki-vert)) 86%, #000);
+}
+.raccourci-icone svg { width: 25px; height: 25px; }
+.raccourci strong {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+/* Écrans moyens (360 px) : icône à gauche du nom, deux colonnes compactes. */
+@container quotidien (18.125em <= inline-size < 21.25em) {
+  .raccourci { flex-direction: row; gap: 10px; min-height: 60px; padding: 8px 10px; text-align: left; }
+  .raccourci-icone { width: 40px; height: 40px; border-radius: 13px; }
+  .raccourci-icone svg { width: 24px; height: 24px; }
+}
+@container quotidien (inline-size >= 21.25em) {
+  .quotidien .quick { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .raccourci { min-height: 96px; padding: 12px 3px 10px; }
+  .raccourci-icone { width: 46px; height: 46px; border-radius: 15px; }
+  .raccourci-icone svg { width: 26px; height: 26px; }
+  .raccourci strong { font-size: 11.5px; letter-spacing: -.015em; }
+}
+@container quotidien (inline-size >= 42.5em) {
+  .quotidien { padding: 16px 12px 12px; }
+  .quotidien .quick { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; }
+}
+/* Appui : léger fond, puis rétrécissement si les animations sont permises
+   (le rétrécissement général des boutons de fluidite.css est neutralisé ici en mouvement réduit). */
+.raccourci:active { background: #f1f6f3; box-shadow: 0 1px 1px rgb(0 0 0 / .06); }
+@media (prefers-reduced-motion: reduce) { .raccourci:active:not(:disabled) { transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .raccourci { transition: transform .2s cubic-bezier(.2, .8, .3, 1), box-shadow .2s ease-out, background-color .2s ease-out; }
+  .raccourci-icone { transition: transform .25s cubic-bezier(.2, .8, .3, 1); }
+  .raccourci:active:not(:disabled) { transform: scale(.96); }
 }
 
 /* ---------- Cartes de publication ---------- */
@@ -82,7 +174,12 @@ button, input, select, textarea { font-family: inherit; }
     background: var(--koki-vert-clair);
     border-color: #b9d6c5;
   }
-  .raccourci:hover { filter: brightness(1.06); }
+  .raccourci:hover { box-shadow: 0 1px 1px rgb(0 0 0 / .06), 0 8px 18px -8px rgb(0 0 0 / .32); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .raccourci:hover { transform: translateY(-2px); }
+  .raccourci:hover .raccourci-icone { transform: scale(1.06); }
+  .raccourci:active:not(:disabled) { transform: scale(.96); }
 }
 .portail-card button:active, .portail-panel button:active, .portail-actions button:active { background: #d2e8db; }
 .portail-card button[aria-pressed="true"] { background: var(--koki-vert-clair); border-color: #9cc7ae; }

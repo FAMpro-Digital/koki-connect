@@ -1,9 +1,7 @@
 /* Accueil : tuiles lisibles, titres de sections alignés, Urgences, carte « Reprendre », « À la une », en-tête. Couleurs Koki : orange, vert foncé, blanc. */
 
-/* 1. Tuiles : les mots ne sont plus coupés en deux ; la taille s'adapte à la largeur de l'écran. */
-.raccourci { padding: 16px 3px; }
-.raccourci strong { overflow-wrap: normal !important; word-break: normal; hyphens: manual; font-size: clamp(10px, 2.85vw, 12px); line-height: 1.2; display: block; }
-.raccourci span { font-size: clamp(26px, 7.5vw, 30px); }
+/* 1. Tuiles : les mots ne sont plus coupés en deux (présentation : identite.css). */
+.raccourci strong { overflow-wrap: normal !important; word-break: normal; hyphens: manual; }
 
 /* 3. Titres de sections : titre à gauche, « Voir plus » toujours à droite, même taille. */
 .portail-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }

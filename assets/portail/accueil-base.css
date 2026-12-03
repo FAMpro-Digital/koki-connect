@@ -149,10 +149,8 @@ nav span {
 body { max-width: 1000px; margin: auto; }
 header { padding: 30px 24px; background: linear-gradient(130deg,#004d36,#099650); }
 .localite { margin-top: 22px; font-size: 14px; }
-.quick { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
-.raccourci { border: 0; color: white; font: inherit; cursor: pointer; text-align: center; padding: 18px 6px; border-radius: 16px; min-height: 115px; box-shadow: 0 5px 12px #00000015; }
-.raccourci span { display: block; font-size: 30px; margin-bottom: 12px; }
-.raccourci strong { font-size: 12px; }
+/* Raccourcis « Votre quotidien » : présentation complète dans identite.css ; ici, la base et les couleurs du contrat. */
+.raccourci { border: 0; font: inherit; cursor: pointer; }
 .raccourci:focus-visible, .search input:focus-visible { outline: 3px solid #17201b; outline-offset: 3px; }
 .banniere { background: linear-gradient(120deg,#004d36,#17874d); color: white; border-radius: 20px; padding: 28px; margin-bottom: 20px; }
 .banniere h2 { font-size: 26px; max-width: 330px; line-height: 1.2; }
@@ -160,7 +158,6 @@ header { padding: 30px 24px; background: linear-gradient(130deg,#004d36,#099650)
 nav { max-width: 1000px; margin: auto; z-index: 2; }
 nav button { border: 0; background: transparent; font: inherit; font-size: 12px; cursor: pointer; padding: 4px; }
 [hidden] { display: none !important; }
-@media (max-width: 360px) { .quick { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 .entete-koki { position: relative; height: clamp(300px,60vw,520px); padding: 18px 20px; border-radius: 0 0 24px 24px; background: #c6e8f8 url('../entete-horizontal.webp') center center / cover no-repeat; }
 .entete-commandes { position: relative; z-index: 1; display: flex; justify-content: space-between; }
 .entete-commandes button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #ffffffb8; color: #172b26; cursor: pointer; }
@@ -190,14 +187,14 @@ main:focus { outline: none; }
 .st-1 { color:inherit !important; font-size:10px !important; }
 .st-2 { border:0 !important; background:transparent !important; color:inherit !important; cursor:pointer !important; font-size:11px !important; }
 .st-3 { margin-top:10px !important; font-size:14px !important; }
-.raccourci[data-recherche="Transport"] { background:#245d88 !important; }
-.raccourci[data-recherche="Commerces & Services"] { background:#c76a00 !important; }
-.raccourci[data-recherche="Éducation"] { background:#087dff !important; }
-.raccourci[data-recherche="Emplois & Opportunités"] { background:#008397 !important; }
-.raccourci[data-recherche="Sport"] { background:#008444 !important; }
-.raccourci[data-recherche="Santé"] { background:#d8004f !important; }
-.raccourci[data-recherche="Événements"] { background:#ef153b !important; }
-.raccourci[data-recherche="Services publics"] { background:#820ed8 !important; }
+.raccourci[data-recherche="Transport"] { --rubrique:#245d88; }
+.raccourci[data-recherche="Commerces & Services"] { --rubrique:#c76a00; }
+.raccourci[data-recherche="Éducation"] { --rubrique:#087dff; }
+.raccourci[data-recherche="Emplois & Opportunités"] { --rubrique:#008397; }
+.raccourci[data-recherche="Sport"] { --rubrique:#008444; }
+.raccourci[data-recherche="Santé"] { --rubrique:#d8004f; }
+.raccourci[data-recherche="Événements"] { --rubrique:#ef153b; }
+.raccourci[data-recherche="Services publics"] { --rubrique:#820ed8; }
 .st-4 { margin-top:18px !important; }
 .st-5 { margin:20px 0 !important; padding:10px 14px !important; cursor:pointer !important; }
 .st-6 { margin-bottom:15px !important; }

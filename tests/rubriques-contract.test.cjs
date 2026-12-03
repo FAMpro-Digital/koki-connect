@@ -5,11 +5,18 @@ const html=require('./_aide.cjs').accueil(),app=fs.readFileSync('assets/portail/
 // Empreinte du contrat : identique dans les deux dépôts (admin : src/rubriques-contract.js).
 const EMPREINTE='f908848b1186e5ac8b497a903494b16204cd0b1049f005763cab564548c8d2a1';
 test('contrat Rubriques : identique dans les deux dépôts',()=>{assert.equal(createHash('sha256').update(fs.readFileSync(FICHIER)).digest('hex'),EMPREINTE);});
-test('accueil : les 8 raccourcis suivent le contrat (ordre, nom, icône, couleur)',()=>{
- const couleurs=Object.fromEntries([...html.matchAll(/\.raccourci\[data-recherche="([^"]+)"\] \{ background:(#[0-9a-f]{6}) !important; \}/g)].map(m=>[m[1],m[2]]));
- const tuiles=[...html.matchAll(/<button type="button" class="raccourci" data-recherche="([^"]+)"[^>]*><span aria-hidden="true">([^<]+)<\/span><strong>([^<]+)<\/strong>/g)].map(m=>({nom:m[1],couleur:couleurs[m[1]],icone:m[2],titre:m[3]}));
+test('accueil : les 8 raccourcis suivent le contrat (ordre, nom, couleur) avec une icône vectorielle',()=>{
+ // La couleur du contrat devient la variable --rubrique de la tuile (teinte de l'icône et de son fond).
+ const couleurs=Object.fromEntries([...html.matchAll(/\.raccourci\[data-recherche="([^"]+)"\] \{ --rubrique:(#[0-9a-f]{6}); \}/g)].map(m=>[m[1],m[2]]));
+ // L'accueil dessine les icônes en SVG (même famille : grille 24 px, trait 1,8, couleur du texte) ;
+ // l'émoji du contrat reste celui du menu de l'administration.
+ const tuiles=[...html.matchAll(/<button type="button" class="raccourci" data-recherche="([^"]+)"[^>]*><span class="raccourci-icone" aria-hidden="true">(<svg [^>]*>[\s\S]*?<\/svg>)<\/span><strong>([^<]+)<\/strong><\/button>/g)].map(m=>({nom:m[1],couleur:couleurs[m[1]],svg:m[2],titre:m[3]}));
  assert.equal(tuiles.length,8);
- assert.deepEqual(tuiles.map(t=>[t.nom,t.titre,t.icone,t.couleur]),R.rubriques.map(r=>[r.nom,r.nom,r.icone,r.couleur]));
+ assert.deepEqual(tuiles.map(t=>[t.nom,t.titre,t.couleur]),R.rubriques.map(r=>[r.nom,r.nom,r.couleur]));
+ for(const t of tuiles){
+  assert.match(t.svg,/^<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1\.8" stroke-linecap="round" stroke-linejoin="round">/,t.nom);
+  assert.doesNotMatch(t.svg,/\p{Extended_Pictographic}/u,t.nom);
+ }
 });
 test('accueil : blocs de publications avec les mêmes icônes',()=>{
  for(const p of R.publications.filter(x=>x.type&&x.type!=='Informations utiles'))assert.ok(html.includes('<h2>'+p.icone+' '+p.nom),p.nom);
