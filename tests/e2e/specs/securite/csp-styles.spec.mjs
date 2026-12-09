@@ -26,8 +26,8 @@ test('aucune violation CSP (styles compris) en parcourant toutes les rubriques',
 
 test('les styles sortis de index.html sont bien appliqués', async ({ page }) => {
   await page.goto('/index.html');
-  const fond = await page.locator('button.raccourci[data-recherche="Transport"]').evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(fond).toBe('rgb(36, 93, 136)'); // #245d88, couleur du contrat Rubriques
+  const rubrique = await page.locator('button.raccourci[data-recherche="Transport"]').evaluate((e) => getComputedStyle(e).getPropertyValue('--rubrique').trim());
+  expect(rubrique).toBe('#245d88'); // couleur du contrat Rubriques, reprise par l'icône de la tuile
   const corps = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(corps).toBe('rgb(244, 247, 245)'); // #f4f7f5
   const carte = await page.locator('#carte-koki').evaluate((e) => getComputedStyle(e).height);
