@@ -12,7 +12,10 @@ test('connexion coupée pendant /auth/v1/user : reconnue comme passagère, jamai
 });
 test('j’aime, commentaires et notifications : message réseau au lieu de « Connectez-vous »',()=>{
  const rt=fs.readFileSync('assets/business/runtime.mjs','utf8');
- assert.ok(rt.indexOf("if(error&&transitoire(error)){const e=Error(MESSAGE_HORS_LIGNE);e.code='RESEAU';throw e;}")<rt.indexOf("Connectez-vous pour aimer ou commenter."));
+ // La session est lue sur le téléphone (aucun appel réseau) ; seule la réponse du serveur peut être coupée : réseau d'abord, puis 42501.
+ const api=rt.slice(rt.indexOf('window.KokiSocialAPI='));
+ assert.ok(!api.slice(0,api.indexOf('koki_content_social')).includes('getUser('));
+ assert.ok(api.indexOf("if(error&&transitoire(error)){const e=Error(MESSAGE_HORS_LIGNE);e.code='RESEAU';throw e;}")<api.indexOf("error.code==='42501'"));
  assert.ok(rt.includes("if(error&&transitoire(error)){const e=Error(MESSAGE_HORS_LIGNE);e.code='RESEAU';throw e;}"));
  const nt=fs.readFileSync('assets/business/notifications.mjs','utf8');
  assert.ok(nt.indexOf('Connexion internet indisponible. Vérifiez votre connexion puis réessayez.')<nt.indexOf('Connectez-vous dans Profil pour consulter'));
