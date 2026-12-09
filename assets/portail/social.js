@@ -5,13 +5,27 @@
  const button=(text,fn)=>{const b=node('button',text);b.type='button';b.onclick=fn;return b;};
  const api=args=>{if(!window.KokiSocialAPI)return Promise.reject(Error('Chargement en cours. Réessayez.'));return window.KokiSocialAPI(args);};
  function error(host,e){host.replaceChildren(node('span',e.message));if(e.code==='LOGIN')host.append(button('Me connecter',()=>window.KokiPortail.profil()));}
- function publish(id,data){document.querySelectorAll('[data-social-like]').forEach(b=>{if(b.dataset.socialLike===id){b.textContent=(data.liked?'♥':'♡')+' J’aime · '+data.likes;b.setAttribute('aria-pressed',String(data.liked));}});}
+ function publish(id,data){document.querySelectorAll('[data-social-like]').forEach(b=>{if(b.dataset.socialLike===id){b.textContent=(data.liked?'♥':'♡')+' J’aime · '+data.likes;b.setAttribute('aria-pressed',String(data.liked));b.dataset.likes=String(data.likes);b.dataset.known='1';}});}
+ // « J’aime » instantané : l’écran change au toucher, l’envoi suit. Plusieurs touchers pendant l’envoi gardent seulement le dernier choix.
+ const likeState=new Map();
+ async function toggleLike(id,b,status){
+  let st=likeState.get(id);if(!st){st={busy:false,want:null};likeState.set(id,st);}
+  status.replaceChildren();
+  if(b.dataset.known!=='1'){if(st.busy)return;st.busy=true;b.classList.add('is-pending');try{publish(id,await api({p_content:id}));}catch(e){error(status,e);st.busy=false;b.classList.remove('is-pending');return;}st.busy=false;b.classList.remove('is-pending');}
+  const liked=b.getAttribute('aria-pressed')==='true',likes=Number(b.dataset.likes)||0;
+  st.want=!liked;publish(id,{liked:!liked,likes:Math.max(0,likes+(liked?-1:1))});
+  if(st.busy)return;st.busy=true;b.classList.add('is-pending');
+  let sent=null,last=null;
+  try{while(st.want!==sent){sent=st.want;last=await api({p_content:id,p_action:'like',p_liked:sent});}publish(id,last);}
+  catch(e){try{publish(id,await api({p_content:id}));}catch{}error(status,e);}
+  finally{st.busy=false;st.want=null;b.classList.remove('is-pending');}
+ }
  let summaryTimer;const summaryIds=new Set();
  function scheduleSummary(id){summaryIds.add(id);clearTimeout(summaryTimer);summaryTimer=setTimeout(async()=>{const ids=[...summaryIds];summaryIds.clear();for(let i=0;i<ids.length;i+=50){try{const rows=await window.KokiSocialSummary?.(ids.slice(i,i+50));for(const row of rows||[])publish(row.id,row);}catch{/* Une lecture échouée ne bloque pas les actions. */}}},80);}
  window.addEventListener('koki-auth-changed',()=>document.querySelectorAll('[data-social-like]').forEach(b=>scheduleSummary(b.dataset.socialLike)));
  function actions(x,open){
   const host=node('div');host.className='publication-actions';const status=node('span');status.setAttribute('role','status');
-  const like=button('♡ J’aime',async()=>{like.disabled=true;status.replaceChildren();try{const current=await api({p_content:x.id});const data=await api({p_content:x.id,p_action:'like',p_liked:!current.liked});publish(x.id,data);}catch(e){error(status,e);}finally{like.disabled=false;}});like.dataset.socialLike=x.id;like.setAttribute('aria-pressed','false');
+  const like=button('♡ J’aime',()=>toggleLike(x.id,like,status));like.dataset.socialLike=x.id;like.setAttribute('aria-pressed','false');
   host.append(like,button('💬 Commenter',open));
   // Partage : feuille de partage du téléphone, sinon WhatsApp. Le lien rouvre la publication dans l'application.
   if(/^[a-f0-9-]{36}$/.test(String(x.id))){const url=ORIGINE_PARTAGE+'/p/'+x.id,texte=String(x.titre||'Koki Connect');

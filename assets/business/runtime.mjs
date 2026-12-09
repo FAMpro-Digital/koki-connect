@@ -271,12 +271,14 @@ if(globalThis.document?.body&&window.addEventListener){
 window.KokiSocialAPI=async args=>{
  await initialise();if(!db)throw Error('Interactions momentanément indisponibles.');
  if(args.p_action&&args.p_action!=='read'){
-  const {data,error}=await db.auth.getUser();
-  // Connexion coupée (ERR_CONNECTION_CLOSED, réseau faible…) : ce n'est pas une déconnexion, on le dit sans demander de se reconnecter.
-  if(error&&transitoire(error)){const e=Error(MESSAGE_HORS_LIGNE);e.code='RESEAU';throw e;}
-  if(error||!data?.user||data.user.is_anonymous){const e=Error('Connectez-vous pour aimer ou commenter.');e.code='LOGIN';throw e;}
+  // Session lue sur le téléphone (sans aller-retour réseau) : le serveur revérifie le compte dans koki_content_social (erreur 42501).
+  const {data}=await db.auth.getSession();const user=data?.session?.user;
+  if(!user||user.is_anonymous){const e=Error('Connectez-vous pour aimer ou commenter.');e.code='LOGIN';throw e;}
  }
  const {data,error}=await db.rpc('koki_content_social',args);
+ // Connexion coupée (réseau faible…) : ce n'est pas une déconnexion.
+ if(error&&transitoire(error)){const e=Error(MESSAGE_HORS_LIGNE);e.code='RESEAU';throw e;}
+ if(error&&error.code==='42501'){const e=Error('Connectez-vous pour aimer ou commenter.');e.code='LOGIN';throw e;}
  if(error)throw Error(error.code==='42501'?'Connectez-vous pour participer.':/Trop de commentaires/.test(error.message)?'Trop de commentaires. Réessayez plus tard.':'Impossible de charger ou enregistrer les interactions. Réessayez.');
  return data;
 };
