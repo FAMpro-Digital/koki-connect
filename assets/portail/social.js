@@ -11,13 +11,14 @@
  async function toggleLike(id,b,status){
   let st=likeState.get(id);if(!st){st={busy:false,want:null};likeState.set(id,st);}
   status.replaceChildren();
+  const before=document.querySelectorAll('[data-social-like]');const saved=[...before].filter(e=>e.dataset.socialLike===id).map(e=>[e,e.textContent,e.getAttribute('aria-pressed')]);
   if(b.dataset.known!=='1'){if(st.busy)return;st.busy=true;b.classList.add('is-pending');try{publish(id,await api({p_content:id}));}catch(e){error(status,e);st.busy=false;b.classList.remove('is-pending');return;}st.busy=false;b.classList.remove('is-pending');}
   const liked=b.getAttribute('aria-pressed')==='true',likes=Number(b.dataset.likes)||0;
   st.want=!liked;publish(id,{liked:!liked,likes:Math.max(0,likes+(liked?-1:1))});
   if(st.busy)return;st.busy=true;b.classList.add('is-pending');
   let sent=null,last=null;
   try{while(st.want!==sent){sent=st.want;last=await api({p_content:id,p_action:'like',p_liked:sent});}publish(id,last);}
-  catch(e){try{publish(id,await api({p_content:id}));}catch{}error(status,e);}
+  catch(e){if(e.code==='LOGIN'){for(const [el,text,pressed] of saved){el.textContent=text;el.setAttribute('aria-pressed',pressed);}}else{try{publish(id,await api({p_content:id}));}catch{}}error(status,e);}
   finally{st.busy=false;st.want=null;b.classList.remove('is-pending');}
  }
  let summaryTimer;const summaryIds=new Set();
