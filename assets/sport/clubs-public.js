@@ -107,8 +107,10 @@ async function page(slug){
    a.append(n('p',p.type+' · '+jour(p.publication),'kc-meta'),n('h4',p.titre));if(p.evenement)a.append(n('p','📅 '+jour(p.evenement)+' '+heure(p.evenement)+(p.lieu?' · '+p.lieu:''),'kc-meta'));
    if(p.texte)a.append(n('p',p.texte,'kc-texte'));const g2=n('div',undefined,'kc-galerie');p.medias.map(media).filter(Boolean).forEach(x=>g2.append(x));if(g2.childElementCount)a.append(g2);
    a.append(b('Signaler',()=>signaler('post',p.id),'kc-lien'));s.append(a);}}
- const photo=[...c.galerie,...c.publications.flatMap(p=>p.medias)].find(m=>m.type==='photo'&&m.storage_path);
- if(photo){couverture.append(media(photo));}else couverture.remove();
+ // Couverture : le logo de l'équipe (déjà chargé), entier et sans recadrage ; à défaut, la première photo disponible.
+ if(c.logo_path){const img=n('img');img.alt='Logo de '+c.nom;img.loading='lazy';img.decoding='async';img.hidden=true;img.style.display='none';img.dataset.photoPath=c.logo_path;
+  const ouvrir=b('',()=>agrandirPhoto(img),'kc-photo-agrandir');ouvrir.setAttribute('aria-label','Afficher le logo en plein écran');ouvrir.append(img);const f=n('figure',undefined,'kc-media kc-couverture-logo');f.append(ouvrir);couverture.append(f);}
+ else{const photo=[...c.galerie,...c.publications.flatMap(p=>p.medias)].find(m=>m.type==='photo'&&m.storage_path);if(photo)couverture.append(media(photo));else couverture.remove();}
  const gal=c.galerie.map(media).filter(Boolean);if(gal.length){const g2=n('div',undefined,'kc-galerie');gal.forEach(x=>g2.append(x));section('Galerie',g2);}
  const contenu=c.presentation||c.historique||c.activites||c.categories.length||c.encadrement.length||c.matchs.length||c.competitions.length||c.buteurs.length||c.seances.length||c.joueurs.length||c.publications.length||c.galerie.length;
  if(!contenu)box.append(n('p','Cette académie n’a pas encore publié de contenu. Revenez bientôt.','portail-note kc-vide'));
