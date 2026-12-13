@@ -66,14 +66,14 @@ async function club(id,onglet='Tableau'){
  if(g!==generation)return;box.replaceChildren();
  const h=n('section',undefined,'kc-bandeau');h.append(n('strong',c.nom),n('span',K.ROLES[c.role]+' · '+c.statut,'kc-meta'),n('p',K.STATUT_EXPLIQUE[c.statut]+(c.motif?' Motif : '+c.motif:''),'kc-meta'));
  h.dataset.statut=c.statut;box.append(h);
- const tabs=n('div',undefined,'sp-onglets kc-onglets');tabs.setAttribute('role','tablist');const zone=n('div',undefined,'kc-zone');
+ const tabs=n('div',undefined,'sp-onglets kc-onglets');tabs.setAttribute('role','tablist');const zone=n('div',undefined,'kc-zone');zone.id='kc-zone';zone.setAttribute('role','tabpanel');
  const liste=ONGLETS[c.role]||['Tableau'];const recharger=o=>club(id,o||onglet);
- for(const o of liste){const t=b(o,()=>allerOnglet(o),'sp-onglet');t.setAttribute('role','tab');tabs.append(t);}
+ for(const o of liste){const t=b(o,()=>allerOnglet(o),'sp-onglet');t.setAttribute('role','tab');t.id='kc-tab-'+tabs.children.length;t.setAttribute('aria-controls','kc-zone');tabs.append(t);}
  // Flèches gauche/droite, Début/Fin : déplacement et sélection, comme un onglet ARIA (un seul onglet dans la tabulation).
  tabs.addEventListener('keydown',e=>{const ts=[...tabs.children];const i=ts.indexOf(document.activeElement);if(i<0)return;
   const pas={ArrowRight:1,ArrowLeft:-1}[e.key];let j;if(pas)j=(i+pas+ts.length)%ts.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=ts.length-1;else return;
   e.preventDefault();ts[j].focus();ts[j].click();});
- function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;}zone.replaceChildren();
+ function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;if(actif)zone.setAttribute('aria-labelledby',t.id);}zone.replaceChildren();
   ({Tableau:tableau,Joueurs:joueurs,'Entraînements':seances,Matchs:matchs,Publications:publications,'Équipe':equipe,'Académie':academie}[onglet])(zone,c,recharger);}
  // Retour : chaque changement d'onglet ajoute une étape ; la touche Retour (ou le bouton orange) revient à l'onglet précédent.
  function allerOnglet(o){if(o===onglet)return;onglet=o;try{history.pushState({...(history.state||{}),kokiOnglet:o},'');}catch(_){}rendre();}

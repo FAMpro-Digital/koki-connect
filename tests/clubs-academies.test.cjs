@@ -87,3 +87,29 @@ test('gardiens : titulaire et arrêts par match, staff seulement, jamais dans la
  assert.doesNotMatch(pub,/gardien|arrets|buts_encaisses/,'aucune statistique gardien sur la page publique');});
 
 test('retour : les onglets de Mon espace académie ont leur propre étape d’historique',()=>{const s=fs.readFileSync('assets/sport/club-space.js','utf8');assert.match(s,/kokiOnglet/);assert.match(s,/function allerOnglet/);});
+
+// Corrections d'accueil et d'accessibilité : visionneuse, signalement, couverture, « À la une », onglets ARIA.
+test('académie : styles de la visionneuse limités au bouton de fermeture, fenêtre de signalement séparée', () => {
+  const css = fs.readFileSync('assets/sport/clubs.css', 'utf8');
+  const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
+  assert.doesNotMatch(css, /\.kc-photo-ecran button\b/, 'la règle ne doit plus viser tous les boutons');
+  assert.match(css, /\.kc-photo-ecran \.kc-photo-fermer \{/);
+  assert.match(pub, /fenetre\.className='kc-signalement';/);
+  assert.match(css, /\.kc-signalement \{/);
+});
+
+test('académie : couverture, « À la une », état vide et focus rendu après la visionneuse', () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
+  assert.match(pub, /kc-couverture/);
+  assert.match(pub, /À la une/);
+  assert.match(pub, /Cette académie n’a pas encore publié de contenu/);
+  assert.match(pub, /declencheur\.focus\(\)/);
+  assert.doesNotMatch(pub, /innerHTML/);
+});
+
+test('académie : onglets de l’espace relié à leur panneau (ARIA)', () => {
+  const s = fs.readFileSync('assets/sport/club-space.js', 'utf8');
+  assert.match(s, /zone\.setAttribute\('role','tabpanel'\)/);
+  assert.match(s, /aria-controls','kc-zone'/);
+  assert.match(s, /zone\.setAttribute\('aria-labelledby',t\.id\)/);
+});

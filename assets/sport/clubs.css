@@ -25,7 +25,7 @@
 .kc-classement td:nth-child(2), .kc-classement th:nth-child(2) { text-align: left; }
 .kc-classement .kc-moi { background: #fff4e8; font-weight: 700; }
 .kc-galerie { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; margin: 8px 0; }
-.kc-media { margin: 0; } .kc-photo-agrandir { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; text-align: left; } .kc-media img { width: 100%; height: auto; max-height: none; aspect-ratio: auto; object-fit: contain; border-radius: 12px; display: block; } .kc-photo-ecran { box-sizing: border-box; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: calc(env(safe-area-inset-top) + 64px) max(12px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(12px,env(safe-area-inset-left)); background: #101811; color: white; } .kc-photo-ecran::backdrop { background: #000c; } .kc-photo-ecran img { display: block; max-width: 100%; max-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); object-fit: contain; margin: auto; } .kc-photo-ecran button { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: max(12px,env(safe-area-inset-left)); z-index: 1; min-height: 44px; margin: 0; padding: 10px 14px; border: 1px solid #ffffff55; border-radius: 10px; background: #25352b; color: white; }
+.kc-media { margin: 0; } .kc-photo-agrandir { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; text-align: left; } .kc-media img { width: 100%; height: auto; max-height: none; aspect-ratio: auto; object-fit: contain; border-radius: 12px; display: block; } .kc-photo-ecran { box-sizing: border-box; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: calc(env(safe-area-inset-top) + 64px) max(12px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(12px,env(safe-area-inset-left)); background: #101811; color: white; } .kc-photo-ecran::backdrop { background: #000c; } .kc-photo-ecran img { display: block; max-width: 100%; max-height: calc(100dvh - 100px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); object-fit: contain; margin: auto; } .kc-photo-ecran .kc-photo-fermer { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: max(12px,env(safe-area-inset-left)); z-index: 1; min-height: 44px; margin: 0; padding: 10px 14px; border: 1px solid #ffffff55; border-radius: 10px; background: #25352b; color: white; }
 .kc-media figcaption { font-size: 12px; color: var(--sp-gris, #5b6b63); margin-top: 4px; }
 .kc-video iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; }
 .kc-post { padding: 12px; border: 1px solid var(--sp-bord, #e3ebe6); border-radius: 14px; background: #fff; margin-bottom: 10px; }
@@ -37,7 +37,8 @@
 .kc-bandeau { display: grid; gap: 2px; padding: 12px 14px; margin-bottom: 10px; border-radius: 16px; background: #e9f3ed; border-left: 5px solid var(--sp-vert, #087a3d); }
 .kc-bandeau[data-statut="À valider"] { background: #fff4e8; border-left-color: var(--sp-orange, #f28c28); }
 .kc-bandeau[data-statut="Suspendu"], .kc-bandeau[data-statut="Refusé"] { background: #fde8e4; border-left-color: #c0392b; }
-.kc-onglets { display: flex !important; overflow-x: auto; scrollbar-width: none; }
+.kc-onglets { display: flex !important; overflow-x: auto; scrollbar-width: thin; padding-bottom: 6px; scroll-snap-type: x proximity; }
+.kc-onglets .sp-onglet { scroll-snap-align: start; }
 .kc-onglets .sp-onglet { flex: 0 0 auto; min-width: 92px; }
 .kc-statut { padding: 10px 12px; border-radius: 12px; background: #e9f3ed; font-weight: 600; }
 .kc-statut[data-type="erreur"] { background: #fde8e4; color: #9b2c1c; }
@@ -80,3 +81,15 @@
 
 /* Liste des académies : logo nettement plus grand que les autres vignettes. */
 .kc-carte > .sp-logo { width: 88px; height: 88px; font-size: 26px; }
+
+/* Fenêtre de signalement : boîte centrée, claire, distincte de la visionneuse plein écran. */
+.kc-signalement { box-sizing: border-box; width: min(92vw, 480px); max-width: 480px; margin: auto; padding: 20px; border: 0; border-radius: 16px; background: #fff; color: var(--sp-texte, #13201a); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+.kc-signalement::backdrop { background: #0008; }
+.kc-signalement .kc-form { margin: 0; background: transparent; padding: 0; }
+.kc-signalement .kc-lien { min-height: 44px; }
+/* Couverture : photo principale en grand, proportions conservées (aucun recadrage). */
+.kc-couverture { margin: 0 0 8px; }
+.kc-couverture .kc-media { margin: 0; }
+.kc-couverture .kc-media img { width: 100%; height: auto; max-height: 70vh; object-fit: contain; background: #eef3ef; border-radius: 16px; }
+.kc-une { display: grid; gap: 8px; }
+.kc-vide { margin: 16px 0; }
