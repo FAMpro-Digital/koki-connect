@@ -99,13 +99,15 @@ async function joueurs(z,c,recharger){
  const cats=optCategories(c);if(!cats.length){z.append(n('p',c.role==='responsable'?'Créez d’abord une catégorie (onglet Équipe).':'Aucune catégorie ne vous est confiée.','portail-note'));return;}
  const filtre=n('select');filtre.append(Object.assign(n('option','Toutes mes catégories'),{value:''}));for(const [v,t] of cats)filtre.append(Object.assign(n('option',t),{value:v}));
  const l=n('div',undefined,'kc-lignes');z.append(n('p','Fiches privées : visibles uniquement par le responsable et les entraîneurs de la catégorie.','kc-meta'),filtre,l);
- gardiensCharger(z,c,cats).then(parCat=>z.append(gardiensPanneau(z,c,cats,parCat)));
  async function charger(){l.replaceChildren(n('p','Chargement…','kc-meta'));const xs=await agir(z,null,()=>api().api('players_list',{club_id:c.id,categorie_id:filtre.value||null}));if(!xs)return;const urls=await api().urls(xs.map(x=>x.photo_path)).catch(()=>new Map());l.replaceChildren();
   if(!xs.length)l.append(n('p','Aucun joueur.','kc-meta'));
+  else{const nGardiens=xs.filter(estGardien).length;l.append(n('p','Effectif : '+xs.length+' joueur(s)'+(nGardiens?' · dont '+nGardiens+' gardien(s)':''),'kc-meta'));}
   for(const p of xs){const r=b('',()=>fiche(z,c,p.id,recharger),'kc-ligne-bouton kc-ligne-joueur');const cat=c.categories.find(k=>k.id===p.categorie_id);const cs=p.consentement||{};
    const txt=n('span',undefined,'kc-ligne-texte');r.append(avatarJoueur(p,p.photo_path&&urls.get(p.photo_path),'s'),txt);
    txt.append(n('strong',(p.numero!==null?p.numero+' · ':'')+p.prenom+' '+p.nom),n('span',[cat?.nom,p.poste,p.annee_naissance].filter(Boolean).join(' · '),'kc-meta'),
-    n('span',cs.statut==='actif'&&cs.nom_public!=='aucun'?'🌐 Public ('+K.NOM_PUBLIC[cs.nom_public].split(' (')[0]+')':'🔒 Privé','kc-badge'));l.append(r);}}
+    n('span',cs.statut==='actif'&&cs.nom_public!=='aucun'?'🌐 Public ('+K.NOM_PUBLIC[cs.nom_public].split(' (')[0]+')':'🔒 Privé','kc-badge'));
+   if(estGardien(p))txt.append(n('span','🧤 Gardien','kc-badge'));
+   l.append(r);}}
  filtre.onchange=charger;charger();
  z.append(details('➕ Ajouter un joueur',formulaire(null,[['categorie_id','Catégorie','select',{options:cats}],['prenom','Prénom','text',{requis:true,max:60}],['nom','Nom','text',{requis:true,max:60}],
   ['annee_naissance','Année de naissance','number',{min:1990,aide:'L’année suffit : la date complète n’est jamais demandée.'}],['poste','Poste','text',{max:40}],['numero','Numéro de maillot','number',{min:0}],CHAMP_PHOTO],async(v,bt,f)=>{
@@ -122,7 +124,10 @@ async function fiche(z,c,id,recharger){
  if(!p.photo_path)z.append(n('p','Pas encore de photo : ajoutez-la dans « Modifier la fiche ».','kc-meta'));
  else z.append(b('Retirer la photo',async e=>{if(!confirm('Retirer la photo de '+p.prenom+' ?'))return;const ancien=p.photo_path;
   if(await agir(z,e.currentTarget,()=>api().api('player_save',{id:p.id,revision:p.revision,photo_path:''}),'Photo retirée.')){await api().supprimerImage(ancien).catch(()=>{});fiche(z,c,id,recharger);}},'kc-lien'));
- const st=p.statistiques||{};z.append(n('p','Présences : '+p.presences.presents+' / '+p.presences.seances+' · Buts : '+(st.but||0)+' · Passes : '+(st.passe||0),'kc-meta'));
+ const st=p.statistiques||{};
+ if(estGardien(p)){const gl=await agir(z,null,()=>api().api('gardiens_list',{club_id:c.id,categorie_id:p.categorie_id}));const ligne=gl?.stats?.find(x=>x.player_id===p.id);
+  z.append(n('p',ligne?'🧤 Gardien : '+ligne.matchs+' match(s) titulaire · '+ligne.arrets+' arrêt(s) · '+ligne.buts_encaisses+' but(s) encaissé(s) · '+ligne.sans_but_encaisse+' sans but encaissé':'🧤 Gardien : aucun match saisi comme titulaire.','kc-meta'));}
+ z.append(n('p','Présences : '+p.presences.presents+' / '+p.presences.seances+' · Buts : '+(st.but||0)+' · Passes : '+(st.passe||0),'kc-meta'));
  const cats=optCategories(c);
  z.append(details('✏️ Modifier la fiche',formulaire(null,[['categorie_id','Catégorie','select',{options:cats,valeur:p.categorie_id}],['prenom','Prénom','text',{requis:true,max:60,valeur:p.prenom}],['nom','Nom','text',{requis:true,max:60,valeur:p.nom}],
   ['annee_naissance','Année de naissance','number',{valeur:p.annee_naissance}],['poste','Poste','text',{max:40,valeur:p.poste}],['numero','Numéro','number',{valeur:p.numero}],[...CHAMP_PHOTO.slice(0,3),{aide:p.photo_path?'Choisir une nouvelle photo remplace l’ancienne.':CHAMP_PHOTO[3].aide}]],async(v,bt)=>{
@@ -232,16 +237,7 @@ function gardienFormulaire(z,c,m,joueurs,tit,recharger){
  return f;
 }
 async function gardiensCharger(z,c,cats){return new Map(await Promise.all(cats.map(async([id])=>[id,await agir(z,null,()=>api().api('gardiens_list',{club_id:c.id,categorie_id:id}))])));}
-function gardiensPanneau(z,c,cats,parCat){
- const d=n('div');const sel=n('select');for(const [id,nom] of cats)sel.append(Object.assign(n('option',nom),{value:id}));
- const zone=n('div');
- const afficher=()=>{zone.replaceChildren();const r=parCat.get(sel.value);if(!r){zone.append(n('p','Statistiques indisponibles.','kc-meta'));return;}
-  if(!r.stats.length){zone.append(n('p','Aucun gardien titulaire enregistré pour cette catégorie.','kc-meta'));return;}
-  for(const x of r.stats)zone.append(n('p',x.nom+' · '+x.matchs+' match(s) · '+x.arrets+' arrêt(s) · '+x.buts_encaisses+' but(s) encaissé(s) · '+x.sans_but_encaisse+' sans but encaissé','kc-ligne'));};
- sel.onchange=afficher;afficher();
- d.append(n('p','Gardien titulaire et arrêts saisis par match (onglet Matchs). Ces statistiques restent privées.','kc-meta'),sel,zone);
- return details('🧤 Gardiens',d);
-}
+function estGardien(p){return /gardien/i.test(p.poste||'');}
 
 // ───── Publications et médias ─────
 async function publications(z,c,recharger){
