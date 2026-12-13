@@ -14,8 +14,9 @@ function erreur(box,e,retry){box.replaceChildren(n('p',K.messageErreur(e),'porta
 
 function logo(club,urls,taille='m'){
  const l=n('span',undefined,'sp-logo sp-logo-'+taille);const u=club.logo_path&&urls.get(club.logo_path);
- if(u){const img=n('img');img.src=u;img.alt='';img.loading='lazy';l.append(img);}
- else{const [c1,c2]=club.couleurs||['#087a3d'];l.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;l.append(n('span',K.initiales(club.nom)));}
+ const [c1,c2]=club.couleurs||['#087a3d'];l.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;
+ const initials=n('span',K.initiales(club.nom));if(u)initials.hidden=true;l.append(initials);
+ if(club.logo_path){const img=n('img');img.alt='';img.loading='lazy';img.decoding='async';img.hidden=!u;if(!u)img.style.display='none';img.dataset.photoPath=club.logo_path;if(u)img.src=u;img.addEventListener('load',()=>initials.remove());l.append(img);}
  return l;
 }
 
@@ -26,13 +27,13 @@ function vue(){
   b('🎓 Mon espace académie',()=>window.KokiClubSpace?.ouvrir(),'sp-bouton sp-bouton-clair'));
  const zone=n('div');zone.append(n('p','Chargement…','portail-meta koki-chargement'));box.append(entete,zone);
  (async()=>{try{const clubs=await api().lecture('clubs');if(g!==state.generation)return;
-   const urls=await api().urls(clubs.map(c=>c.logo_path));zone.replaceChildren();
+   const urlsPromise=api().urls(clubs.map(c=>c.logo_path)).catch(()=>new Map());const urls=new Map();zone.replaceChildren();
    if(!clubs.length){zone.append(n('p','Aucune académie n’est encore publiée.','portail-note'));return;}
    const l=n('div',undefined,'sp-liste');
    for(const c of clubs){const card=b('',()=>page(c.slug),'kc-carte');card.append(logo(c,urls));const t=n('span',undefined,'kc-carte-texte');
     t.append(n('strong',c.nom),n('span',[c.type,c.discipline,c.localite].filter(Boolean).join(' · '),'kc-meta'));if(c.resume)t.append(n('span',c.resume,'kc-resume'));
     t.append(n('span','👥 '+c.abonnes+' abonné'+(c.abonnes>1?'s':''),'kc-meta'));card.append(t);l.append(card);}
-   zone.append(l);
+   zone.append(l);urlsPromise.then(us=>{if(g!==state.generation)return;for(const img of zone.querySelectorAll('img[data-photo-path]')){const url=us.get(img.dataset.photoPath);if(url){img.src=url;img.hidden=false;img.style.display='';}}});
   }catch(e){if(g===state.generation)erreur(zone,e,()=>zone.replaceWith(vue()));}})();
  return box;
 }
@@ -43,7 +44,7 @@ async function page(slug){
  let c;try{c=await api().lecture('club',{slug});}catch(e){if(g===state.generation)erreur(box,e,()=>page(slug));return;}
  if(g!==state.generation)return;
  const chemins=[c.logo_path,...c.encadrement.map(s=>s.photo_path),...c.joueurs.map(j=>j.photo_path),...c.galerie.map(m=>m.storage_path),...c.publications.flatMap(p=>p.medias.map(m=>m.storage_path))];
- const urls=await api().urls(chemins).catch(()=>new Map());if(g!==state.generation)return;
+ const urlsPromise=api().urls(chemins).catch(()=>new Map());const urls=new Map();if(g!==state.generation)return;
  box.replaceChildren(); // titre « 🎓 Académie » conservé : le renommer créerait une 2e étape d'historique
  // En-tête
  const hero=n('section',undefined,'sp-hero kc-hero');const h=n('div',undefined,'kc-hero-ligne');h.append(logo(c,urls,'l'));const ht=n('div');
@@ -66,7 +67,8 @@ async function page(slug){
  if(c.activites)section('Nos activités',n('p',c.activites,'kc-texte'));
  if(c.categories.length){const ul=n('div',undefined,'kc-puces');for(const k of c.categories)ul.append(n('span',k.nom+(k.effectif?' · '+k.effectif+' joueur'+(k.effectif>1?'s':''):''),'kc-puce'));section('Catégories',ul);}
  if(c.encadrement.length){const l=n('div',undefined,'kc-personnes');for(const s of c.encadrement){const p=n('div',undefined,'kc-personne');const u=s.photo_path&&urls.get(s.photo_path);
-   const av=n('span',undefined,'sp-logo sp-logo-m kc-avatar-joueur');if(u){const i=n('img');i.src=u;i.alt='';av.append(i);}else av.append(n('span',K.initiales(s.prenom+' '+s.nom)));
+   const av=n('span',undefined,'sp-logo sp-logo-m kc-avatar-joueur');const initials=n('span',K.initiales(s.prenom+' '+s.nom));if(u)initials.hidden=true;av.append(initials);
+   if(s.photo_path){const i=n('img');i.alt='';i.loading='lazy';i.decoding='async';i.hidden=!u;if(!u)i.style.display='none';i.dataset.photoPath=s.photo_path;if(u)i.src=u;i.addEventListener('load',()=>initials.remove());av.append(i);}
    p.append(av,n('strong',s.prenom+' '+s.nom),n('span',s.fonction,'kc-meta'));l.append(p);}section('Encadrement',l);}
  // Matchs
  const avenir=c.matchs.filter(m=>['À venir','En direct','Reporté'].includes(m.statut)).reverse(),termines=c.matchs.filter(m=>m.statut==='Terminé');
@@ -82,10 +84,11 @@ async function page(slug){
  if(c.buteurs.length){const ol=n('ol',undefined,'kc-buteurs');for(const x of c.buteurs)ol.append(n('li',x.nom+' — '+x.buts+' but'+(x.buts>1?'s':'')));section('⚽ Meilleurs buteurs',ol);}
  if(c.seances.length){const l=n('ul',undefined,'kc-seances');for(const s of c.seances)l.append(n('li',jour(s.debut)+' '+heure(s.debut)+'–'+heure(s.fin)+' · '+s.categorie+(s.lieu?' · '+s.lieu:'')+(s.statut==='annulée'?' · ANNULÉE':'')));section('Entraînements à venir',l);}
  if(c.joueurs.length){const l=n('div',undefined,'kc-personnes');for(const j of c.joueurs){const p=n('div',undefined,'kc-personne');const u=j.photo_path&&urls.get(j.photo_path);
-   const av=n('span',undefined,'sp-logo sp-logo-m kc-avatar-joueur');if(u){const i=n('img');i.src=u;i.alt='';av.append(i);}else av.append(n('span',j.numero!==null?String(j.numero):K.initiales(j.nom)));
+   const av=n('span',undefined,'sp-logo sp-logo-m kc-avatar-joueur');const initials=n('span',j.numero!==null?String(j.numero):K.initiales(j.nom));if(u)initials.hidden=true;av.append(initials);
+   if(j.photo_path){const i=n('img');i.alt='';i.loading='lazy';i.decoding='async';i.hidden=!u;if(!u)i.style.display='none';i.dataset.photoPath=j.photo_path;if(u)i.src=u;i.addEventListener('load',()=>initials.remove());av.append(i);}
    p.append(av,n('strong',j.nom),n('span',[j.categorie,j.poste].filter(Boolean).join(' · '),'kc-meta'));l.append(p);}
   section('Jeunes talents',l);}
- const media=m=>{if(m.type==='photo'){const u=urls.get(m.storage_path);if(!u)return null;const f=n('figure',undefined,'kc-media');const i=n('img');i.src=u;i.alt=m.legende||'';i.loading='lazy';f.append(i);if(m.legende)f.append(n('figcaption',m.legende));return f;}
+ const media=m=>{if(m.type==='photo'){const u=urls.get(m.storage_path);const f=n('figure',undefined,'kc-media');const i=n('img');i.alt=m.legende||'';i.loading='lazy';i.decoding='async';i.hidden=!u;if(!u)i.style.display='none';i.dataset.photoPath=m.storage_path;if(u)i.src=u;f.append(i);if(m.legende)f.append(n('figcaption',m.legende));return f;}
   const f=n('figure',undefined,'kc-media kc-video');const lancer=b('▶ Voir la vidéo',()=>{const fr=document.createElement('iframe');fr.src=K.lienYoutube(m.youtube_id);fr.title=m.legende||'Vidéo';fr.allow='encrypted-media; picture-in-picture';fr.allowFullscreen=true;fr.loading='lazy';lancer.replaceWith(fr);},'sp-bouton');f.append(lancer);if(m.legende)f.append(n('figcaption',m.legende));return f;};
  if(c.publications.length){const s=section('Actualités');for(const p of c.publications){const a=n('article',undefined,'kc-post');
    a.append(n('p',p.type+' · '+jour(p.publication),'kc-meta'),n('h4',p.titre));if(p.evenement)a.append(n('p','📅 '+jour(p.evenement)+' '+heure(p.evenement)+(p.lieu?' · '+p.lieu:''),'kc-meta'));
@@ -93,6 +96,7 @@ async function page(slug){
    a.append(b('Signaler',()=>signaler('post',p.id),'kc-lien'));s.append(a);}}
  const gal=c.galerie.map(media).filter(Boolean);if(gal.length){const g2=n('div',undefined,'kc-galerie');gal.forEach(x=>g2.append(x));section('Galerie',g2);}
  const pied=n('p',undefined,'kc-pied');pied.append(b('Signaler cette page',()=>signaler('club',c.id),'kc-lien'),b('← Toutes les académies',()=>{if(window.KokiNavigation?.profondeur()>0)history.back();else window.KokiSport?.accueil();},'kc-lien'));box.append(pied);
+ urlsPromise.then(us=>{if(g!==state.generation)return;for(const img of box.querySelectorAll('img[data-photo-path]')){const url=us.get(img.dataset.photoPath);if(url){img.src=url;img.hidden=false;img.style.display='';}}});
 }
 
 async function signaler(type,id){
