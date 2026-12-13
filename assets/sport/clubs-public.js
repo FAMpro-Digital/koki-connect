@@ -12,6 +12,13 @@ const jour=d=>new Date(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numer
 const heure=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Dakar'});
 function erreur(box,e,retry){box.replaceChildren(n('p',K.messageErreur(e),'portail-note'));if(retry)box.append(b('Réessayer',retry));}
 
+function agrandirPhoto(img){
+ const dialog=document.createElement('dialog');dialog.className='kc-photo-ecran';dialog.setAttribute('aria-label','Photo en plein écran');
+ const image=n('img');image.src=img.currentSrc||img.src;image.alt=img.alt;
+ const close=b('Fermer la photo',()=>dialog.close(),'kc-photo-fermer');dialog.append(close,image);
+ dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+ document.body.append(dialog);dialog.showModal();close.focus();
+}
 function logo(club,urls,taille='m'){
  const l=n('span',undefined,'sp-logo sp-logo-'+taille);const u=club.logo_path&&urls.get(club.logo_path);
  const [c1,c2]=club.couleurs||['#087a3d'];l.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;
@@ -88,7 +95,8 @@ async function page(slug){
    if(j.photo_path){const i=n('img');i.alt='';i.loading='lazy';i.decoding='async';i.hidden=!u;if(!u)i.style.display='none';i.dataset.photoPath=j.photo_path;if(u)i.src=u;i.addEventListener('load',()=>initials.remove());av.append(i);}
    p.append(av,n('strong',j.nom),n('span',[j.categorie,j.poste].filter(Boolean).join(' · '),'kc-meta'));l.append(p);}
   section('Jeunes talents',l);}
- const media=m=>{if(m.type==='photo'){const u=urls.get(m.storage_path);const f=n('figure',undefined,'kc-media');const i=n('img');i.alt=m.legende||'';i.loading='lazy';i.decoding='async';i.hidden=!u;if(!u)i.style.display='none';i.dataset.photoPath=m.storage_path;if(u)i.src=u;f.append(i);if(m.legende)f.append(n('figcaption',m.legende));return f;}
+ const media=m=>{if(m.type==='photo'){const u=urls.get(m.storage_path);const f=n('figure',undefined,'kc-media');const i=n('img');i.alt=m.legende||'';i.loading='lazy';i.decoding='async';i.hidden=!u;if(!u)i.style.display='none';i.dataset.photoPath=m.storage_path;if(u)i.src=u;
+  const ouvrir=b('',()=>agrandirPhoto(i),'kc-photo-agrandir');ouvrir.setAttribute('aria-label','Afficher la photo en plein écran');ouvrir.append(i);f.append(ouvrir);if(m.legende)f.append(n('figcaption',m.legende));return f;}
   const f=n('figure',undefined,'kc-media kc-video');const lancer=b('▶ Voir la vidéo',()=>{const fr=document.createElement('iframe');fr.src=K.lienYoutube(m.youtube_id);fr.title=m.legende||'Vidéo';fr.allow='encrypted-media; picture-in-picture';fr.allowFullscreen=true;fr.loading='lazy';lancer.replaceWith(fr);},'sp-bouton');f.append(lancer);if(m.legende)f.append(n('figcaption',m.legende));return f;};
  if(c.publications.length){const s=section('Actualités');for(const p of c.publications){const a=n('article',undefined,'kc-post');
    a.append(n('p',p.type+' · '+jour(p.publication),'kc-meta'),n('h4',p.titre));if(p.evenement)a.append(n('p','📅 '+jour(p.evenement)+' '+heure(p.evenement)+(p.lieu?' · '+p.lieu:''),'kc-meta'));
