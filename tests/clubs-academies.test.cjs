@@ -85,3 +85,5 @@ test('gardiens : titulaire et arrêts par match, staff seulement, jamais dans la
  for(const cmd of ['gardien_save','gardien_delete','gardiens_list'])assert.match(s,new RegExp("'"+cmd+"'"),cmd);
  assert.match(s,/Ces statistiques restent privées/);
  assert.doesNotMatch(pub,/gardien|arrets|buts_encaisses/,'aucune statistique gardien sur la page publique');});
+
+test('retour : les onglets de Mon espace académie ont leur propre étape d’historique',()=>{const s=fs.readFileSync('assets/sport/club-space.js','utf8');assert.match(s,/kokiOnglet/);assert.match(s,/function allerOnglet/);});

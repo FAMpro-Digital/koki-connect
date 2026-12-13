@@ -68,13 +68,19 @@ async function club(id,onglet='Tableau'){
  h.dataset.statut=c.statut;box.append(h);
  const tabs=n('div',undefined,'sp-onglets kc-onglets');tabs.setAttribute('role','tablist');const zone=n('div',undefined,'kc-zone');
  const liste=ONGLETS[c.role]||['Tableau'];const recharger=o=>club(id,o||onglet);
- for(const o of liste){const t=b(o,()=>{onglet=o;rendre();},'sp-onglet');t.setAttribute('role','tab');tabs.append(t);}
+ for(const o of liste){const t=b(o,()=>allerOnglet(o),'sp-onglet');t.setAttribute('role','tab');tabs.append(t);}
  // Flèches gauche/droite, Début/Fin : déplacement et sélection, comme un onglet ARIA (un seul onglet dans la tabulation).
  tabs.addEventListener('keydown',e=>{const ts=[...tabs.children];const i=ts.indexOf(document.activeElement);if(i<0)return;
   const pas={ArrowRight:1,ArrowLeft:-1}[e.key];let j;if(pas)j=(i+pas+ts.length)%ts.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=ts.length-1;else return;
   e.preventDefault();ts[j].focus();ts[j].click();});
  function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;}zone.replaceChildren();
   ({Tableau:tableau,Joueurs:joueurs,'Entraînements':seances,Matchs:matchs,Publications:publications,'Équipe':equipe,'Académie':academie}[onglet])(zone,c,recharger);}
+ // Retour : chaque changement d'onglet ajoute une étape ; la touche Retour (ou le bouton orange) revient à l'onglet précédent.
+ function allerOnglet(o){if(o===onglet)return;onglet=o;try{history.pushState({...(history.state||{}),kokiOnglet:o},'');}catch(_){}rendre();}
+ try{history.replaceState({...(history.state||{}),kokiOnglet:onglet},'');}catch(_){}
+ const surRetour=e=>{if(!box.isConnected){window.removeEventListener('popstate',surRetour);return;}
+  const o=e.state&&e.state.kokiOnglet;if(!o||o===onglet||!liste.includes(o))return;onglet=o;rendre();};
+ window.addEventListener('popstate',surRetour);
  box.append(tabs,zone,b('← Mes académies',retourListe,'kc-lien'));rendre();
 }
 const categoriesPermises=c=>c.categories.filter(k=>k.statut==='active'&&(c.role==='responsable'||c.categories_entraineur.includes(k.id)));
