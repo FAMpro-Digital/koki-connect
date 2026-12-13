@@ -77,3 +77,6 @@
 .sp-logo.sp-logo-l.kc-avatar-joueur { width: 96px; height: 96px; font-size: 28px; }
 .kc-fiche-tete { display: flex; align-items: center; gap: 14px; margin: 8px 0; }
 .kc-fiche-tete h3 { margin: 0; }
+
+/* Liste des académies : logo nettement plus grand que les autres vignettes. */
+.kc-carte > .sp-logo { width: 88px; height: 88px; font-size: 26px; }
