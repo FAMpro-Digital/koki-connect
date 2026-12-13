@@ -178,6 +178,8 @@ async function presences(host,c,s){
 // ───── Matchs et compétitions ─────
 async function matchs(z,c,recharger){
  const cats=optCategories(c);if(!cats.length){z.append(n('p','Aucune catégorie disponible.','portail-note'));return;}
+ // Gardiens titulaires : une lecture par catégorie accessible (staff seulement).
+ const gardiensParCat=new Map(await Promise.all(cats.map(async([id])=>[id,await agir(z,null,()=>api().api('gardiens_list',{club_id:c.id,categorie_id:id}))])));
  const comps=c.competitions.filter(x=>x.statut!=='archivée'&&(c.role==='responsable'||c.categories_entraineur.includes(x.categorie_id)));
  const cf=formulaire(null,[['categorie_id','Catégorie','select',{options:cats}],['competition_id','Compétition','select',{options:[['','Hors compétition (amical…)'],...comps.map(x=>[x.id,x.nom])]}],
   ['home_team_id','Équipe à domicile','select',{options:[['','—']]}],['away_team_id','Équipe à l’extérieur','select',{options:[['','—']]}],
@@ -197,6 +199,9 @@ async function matchs(z,c,recharger){
    const tf=formulaire(null,[['nom','Ajouter une équipe engagée','text',{requis:true,max:80}]],async(v,bt)=>{if(await agir(z,bt,()=>api().api('team_add',{competition_id:x.id,nom:v.nom}),'Équipe ajoutée.'))recharger('Matchs');},'Ajouter');
    const cl=b('Voir le classement',async e=>{const r=await agir(z,e.target,()=>api().api('standings',{competition_id:x.id}));if(!r)return;const p=n('pre',r.map((l,i)=>(i+1)+'. '+l.equipe+' — '+l.points+' pts ('+l.joues+' j., '+(l.diff>0?'+':'')+l.diff+')').join('\n'),'kc-pre');a.append(p);},'kc-lien');
    a.append(tf,cl);d.append(a);}return d;})()));
+ z.append(gardiensPanneau(z,c,cats,gardiensParCat));
+ const titulaires=new Map();for(const [,r] of gardiensParCat){if(!r)continue;const noms=new Map(r.stats.map(x=>[x.player_id,x.nom]));
+  for(const t of r.titulaires)titulaires.set(t.match_id,{player_id:t.player_id,nom:noms.get(t.player_id)||'Gardien',arrets:t.arrets,buts_encaisses:t.buts_encaisses});}
  const l=n('div',undefined,'kc-lignes');z.append(n('h4','Matchs'),l);if(!c.matchs.length)l.append(n('p','Aucun match.','kc-meta'));
  for(const m of c.matchs){const peut=c.role==='responsable'||c.categories_entraineur.includes(m.categorie_id);const a=n('article',undefined,'kc-carte-ligne');
   a.append(n('strong',m.domicile+' '+K.scoreTexte(m)+' '+m.exterieur),n('span',[jour(m.date_match)+' '+heure(m.date_match),m.categorie,m.competition,m.statut].filter(Boolean).join(' · '),'kc-meta'));
@@ -207,8 +212,34 @@ async function matchs(z,c,recharger){
    const but=b('⚽ Ajouter un buteur',async e=>{const xs=await agir(z,e.target,()=>api().api('players_list',{club_id:c.id,categorie_id:m.categorie_id}));if(!xs)return;
     const f=formulaire(null,[['player_id','Joueur','select',{options:xs.map(p=>[p.id,p.prenom+' '+p.nom])}],['type','Action','select',{options:[['but','But'],['passe','Passe décisive'],['carton_jaune','Carton jaune'],['carton_rouge','Carton rouge']]}],['minute','Minute','number',{min:0}]],
      async(v,bt)=>{await agir(z,bt,()=>api().api('match_event_add',{match_id:m.id,...v}),'Action enregistrée.');});e.target.replaceWith(f);},'kc-lien');
-   a.append(details('Mettre à jour',sf),but);}
+   a.append(details('Mettre à jour',sf),but);
+   const tit=titulaires.get(m.id);if(tit)a.append(n('span',"🧤 Gardien : "+tit.nom+" · "+tit.arrets+" arrêt(s) · "+tit.buts_encaisses+" but(s) encaissé(s)",'kc-meta'));
+   const contenu=n('div');const gd=details('🧤 Gardien titulaire',contenu);
+   gd.addEventListener('toggle',async()=>{if(!gd.open||contenu.childElementCount)return;const xs=await agir(z,null,()=>api().api('players_list',{club_id:c.id,categorie_id:m.categorie_id}));if(!xs)return;contenu.append(gardienFormulaire(z,c,m,xs,tit,recharger));});
+   a.append(gd);}
   l.append(a);}
+}
+
+// ───── Gardiens : titulaire par match, arrêts et buts encaissés (staff seulement, jamais publics) ─────
+function butsDuMatch(m){const side=m.competition_id?m.cote:(m.a_domicile?'d':'e');if(m.score_domicile==null||m.score_exterieur==null||!side)return undefined;return side==='d'?m.score_exterieur:m.score_domicile;}
+function gardienFormulaire(z,c,m,joueurs,tit,recharger){
+ const prevu=tit?tit.buts_encaisses:butsDuMatch(m);
+ const f=formulaire(null,[['player_id','Gardien titulaire','select',{options:[['','—'],...joueurs.map(p=>[p.id,p.prenom+' '+p.nom])],valeur:tit?.player_id??''}],
+  ['arrets','Arrêts','number',{min:0,max:99,valeur:tit?.arrets??0}],['buts_encaisses','Buts encaissés','number',{min:0,max:99,valeur:prevu??0,aide:'Pré-rempli d’après le score quand il est connu.'}]],
+  async(v,bt)=>{if(!v.player_id){statut(z,'Choisissez le gardien titulaire.','erreur');return;}
+   if(await agir(z,bt,()=>api().api('gardien_save',{request_id:rid(),match_id:m.id,player_id:v.player_id,arrets:v.arrets??0,buts_encaisses:v.buts_encaisses??0}),'Gardien enregistré.'))recharger('Matchs');},'Enregistrer');
+ if(tit){f.append(b('Retirer le gardien',async e=>{if(!confirm('Retirer le gardien de ce match ?'))return;if(await agir(z,e.target,()=>api().api('gardien_delete',{match_id:m.id}),'Gardien retiré.'))recharger('Matchs');},'kc-lien'));}
+ return f;
+}
+function gardiensPanneau(z,c,cats,parCat){
+ const d=n('div');const sel=n('select');for(const [id,nom] of cats)sel.append(Object.assign(n('option',nom),{value:id}));
+ const zone=n('div');
+ const afficher=()=>{zone.replaceChildren();const r=parCat.get(sel.value);if(!r){zone.append(n('p','Statistiques indisponibles.','kc-meta'));return;}
+  if(!r.stats.length){zone.append(n('p','Aucun gardien titulaire enregistré pour cette catégorie.','kc-meta'));return;}
+  for(const x of r.stats)zone.append(n('p',x.nom+' · '+x.matchs+' match(s) · '+x.arrets+' arrêt(s) · '+x.buts_encaisses+' but(s) encaissé(s) · '+x.sans_but_encaisse+' sans but encaissé','kc-ligne'));};
+ sel.onchange=afficher;afficher();
+ d.append(n('p','Gardien titulaire et arrêts saisis par match (onglet Matchs). Ces statistiques restent privées.','kc-meta'),sel,zone);
+ return details('🧤 Gardiens',d);
 }
 
 // ───── Publications et médias ─────
