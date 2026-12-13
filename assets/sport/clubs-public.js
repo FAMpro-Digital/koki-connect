@@ -67,8 +67,8 @@ async function page(slug){
  if(c.activites)section('Nos activités',n('p',c.activites,'kc-texte'));
  if(c.categories.length){const ul=n('div',undefined,'kc-puces');for(const k of c.categories)ul.append(n('span',k.nom+(k.effectif?' · '+k.effectif+' joueur'+(k.effectif>1?'s':''):''),'kc-puce'));section('Catégories',ul);}
  if(c.encadrement.length){const l=n('div',undefined,'kc-personnes');for(const s of c.encadrement){const p=n('div',undefined,'kc-personne');const u=s.photo_path&&urls.get(s.photo_path);
-   const av=n('span',undefined,'sp-logo sp-logo-m kc-avatar-joueur');if(u){const i=n('img');i.src=u;i.alt='';av.append(i);i.loading='lazy';i.decoding='async';i.dataset.photoPath=s.photo_path;}else av.append(n('span',K.initiales(s.prenom+' '+s.nom)));
-   if(s.photo_path&&!u){const i=n('img');i.alt='';i.loading='lazy';i.decoding='async';i.hidden=true;i.style.display='none';i.dataset.photoPath=s.photo_path;i.addEventListener('load',()=>av.querySelector('span')?.remove());av.append(i);}
+   const av=n('span',undefined,'sp-logo sp-logo-m kc-avatar-joueur');if(u){const i=n('img');i.src=u;i.alt='';av.append(i);}else av.append(n('span',K.initiales(s.prenom+' '+s.nom)));
+   if(s.photo_path){const i=av.querySelector('img');if(i){i.loading='lazy';i.decoding='async';i.dataset.photoPath=s.photo_path;}else{const attente=n('img');attente.alt='';attente.loading='lazy';attente.decoding='async';attente.hidden=true;attente.style.display='none';attente.dataset.photoPath=s.photo_path;attente.addEventListener('load',()=>av.querySelector('span')?.remove());av.append(attente);}}
    p.append(av,n('strong',s.prenom+' '+s.nom),n('span',s.fonction,'kc-meta'));l.append(p);}section('Encadrement',l);}
  // Matchs
  const avenir=c.matchs.filter(m=>['À venir','En direct','Reporté'].includes(m.statut)).reverse(),termines=c.matchs.filter(m=>m.statut==='Terminé');
