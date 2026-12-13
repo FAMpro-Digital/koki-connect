@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
 const K=require('../assets/sport/clubs-contract.js');
 // Même empreinte dans koki-connect-admin (src/clubs-contract.js) : le contrat doit rester IDENTIQUE.
-const EMPREINTE='c7657584eb93674574ebcd36f2a887f0ef4aaad755121c47956471089adbc410';
+const EMPREINTE='295c5a9744565344a0b60e8f60ec413c4bccdf1d8a2489697dfa171142a877aa';
 test('contrat Clubs : identique dans l’administration',()=>{assert.equal(crypto.createHash('sha256').update(fs.readFileSync('assets/sport/clubs-contract.js')).digest('hex'),EMPREINTE);});
 test('codes d’invitation : saisie tolérante, alphabet sans ambiguïté',()=>{
  assert.equal(K.normaliserCode(' abcde-fgh23 '),'ABCDEFGH23');assert.ok(K.codeValide('abcde-fgh23'));
@@ -37,7 +37,7 @@ test('branchement : scripts après Sports, onglet conditionnel, feuille à la de
  assert.doesNotMatch(html,/clubs\.css/);assert.match(fs.readFileSync('assets/sport/clubs-public.js','utf8'),/l\.href='assets\/sport\/clubs\.css'/,'feuille chargée seulement si le module est actif');
  assert.match(sp,/\.\.\.\(window\.KokiClubs\?\.visible\?\[\['Académies','🎓'\]\]:\[\]\)/);assert.match(sp,/window\.KokiSport=Object\.freeze\(\{accueil,equipe,match\}\)/);});
 test('affichage sûr : pas d’innerHTML, liens externes protégés, iframe YouTube seulement',()=>{
- for(const f of ['assets/sport/clubs-public.js','assets/sport/club-space.js','assets/sport/clubs-contract.js']){const s=fs.readFileSync(f,'utf8');
+ for(const f of ['assets/sport/clubs-public.js','assets/sport/club-space.js','assets/sport/clubs-contract.js','assets/sport/clubs-dom.js']){const s=fs.readFileSync(f,'utf8');
   assert.doesNotMatch(s,/innerHTML|outerHTML|insertAdjacentHTML|eval\(|new Function/,f);
   for(const m of s.matchAll(/target='_blank'/g))assert.match(s.slice(m.index,m.index+40),/rel='noopener'/,f);}
  const pub=fs.readFileSync('assets/sport/clubs-public.js','utf8');assert.match(pub,/fr\.src=K\.lienYoutube\(m\.youtube_id\)/);
@@ -66,3 +66,17 @@ test('retour : une seule étape d’historique par écran (titre jamais renommé
  assert.match(cs,/function retourListe\(\)\{if\(window\.KokiNavigation\?\.profondeur\(\)>0\)history\.back\(\);else ouvrir\(\);\}/);
  assert.match(fs.readFileSync('assets/sport/clubs-public.js','utf8'),/sp-logo sp-logo-m kc-avatar-joueur'\);if\(u\)\{const i=n\('img'\);i\.src=u;i\.alt='';av\.append\(i\);\}else av\.append\(n\('span',K\.initiales\(s\.prenom/,'initiales des encadrants visibles');
 });
+test('audit : résultat de match sans comparaison de noms, signalement sans prompt()',()=>{
+ const pub=fs.readFileSync('assets/sport/clubs-public.js','utf8');
+ assert.match(pub,/K\.issueMatch\(m\)/,'badge calculé à partir du côté de l’académie');
+ assert.doesNotMatch(pub,/K\.issue\(m,c\.nom\)/,'plus de comparaison par nom d’équipe');
+ assert.doesNotMatch(pub,/prompt\(/,'signalement : fenêtre dédiée, pas de prompt()');
+ const m={statut:'Terminé',competition_id:'x',domicile:'KAF',exterieur:'KAF',score_domicile:2,score_exterieur:0,a_domicile:true};
+ assert.equal(K.issueMatch({...m,cote:'e'}),'Défaite','côté fourni par le serveur');
+ assert.equal(K.issueMatch(m),null,'en compétition sans côté : aucun badge plutôt qu’un résultat faux');
+ assert.equal(K.issueMatch({statut:'Terminé',competition_id:null,a_domicile:false,score_domicile:1,score_exterieur:0}),'Défaite');
+ assert.equal(K.issueMatch({statut:'Terminé',competition_id:null,a_domicile:true,score_domicile:1,score_exterieur:1}),'Nul');});
+test('audit : helpers communs chargés avant le site public et l’espace académie',()=>{
+ const html=fs.readFileSync('index.html','utf8');const i=f=>html.indexOf('src="assets/sport/'+f+'"');
+ assert.ok(i('clubs-dom.js')>i('clubs-contract.js')&&i('clubs-dom.js')<i('clubs-public.js'));
+ assert.match(fs.readFileSync('assets/sport/club-space.js','utf8'),/window\.KokiClubsDom/);});

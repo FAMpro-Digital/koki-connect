@@ -4,11 +4,8 @@
 (function(){'use strict';
 const K=window.KokiClubsContract;
 const api=()=>window.KokiClubsAPI;
+const {n,b,jour,heure}=window.KokiClubsDom;
 let generation=0;
-function n(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e;}
-function b(text,fn,cls){const e=n('button',text,cls||'sp-bouton');e.type='button';e.onclick=fn;return e;}
-const jour=d=>new Date(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Africa/Dakar'});
-const heure=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Dakar'});
 const rid=()=>crypto.randomUUID();
 function statut(box,texte,type='info'){let p=box.querySelector(':scope > .kc-statut');if(!p){p=n('p',undefined,'kc-statut');p.setAttribute('role','status');box.prepend(p);}p.textContent=texte;p.dataset.type=type;p.scrollIntoView?.({block:'nearest'});}
 async function agir(box,bouton,fn,ok){bouton&&(bouton.disabled=true);try{const r=await fn();if(ok)statut(box,ok,'ok');return r;}catch(e){statut(box,K.messageErreur(e),'erreur');return undefined;}finally{bouton&&(bouton.disabled=false);}}
@@ -72,7 +69,11 @@ async function club(id,onglet='Tableau'){
  const tabs=n('div',undefined,'sp-onglets kc-onglets');tabs.setAttribute('role','tablist');const zone=n('div',undefined,'kc-zone');
  const liste=ONGLETS[c.role]||['Tableau'];const recharger=o=>club(id,o||onglet);
  for(const o of liste){const t=b(o,()=>{onglet=o;rendre();},'sp-onglet');t.setAttribute('role','tab');tabs.append(t);}
- function rendre(){for(const t of tabs.children)t.setAttribute('aria-selected',String(t.textContent===onglet));zone.replaceChildren();
+ // Flèches gauche/droite, Début/Fin : déplacement et sélection, comme un onglet ARIA (un seul onglet dans la tabulation).
+ tabs.addEventListener('keydown',e=>{const ts=[...tabs.children];const i=ts.indexOf(document.activeElement);if(i<0)return;
+  const pas={ArrowRight:1,ArrowLeft:-1}[e.key];let j;if(pas)j=(i+pas+ts.length)%ts.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=ts.length-1;else return;
+  e.preventDefault();ts[j].focus();ts[j].click();});
+ function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;}zone.replaceChildren();
   ({Tableau:tableau,Joueurs:joueurs,'Entraînements':seances,Matchs:matchs,Publications:publications,'Équipe':equipe,'Académie':academie}[onglet])(zone,c,recharger);}
  box.append(tabs,zone,b('← Mes académies',retourListe,'kc-lien'));rendre();
 }
@@ -112,7 +113,7 @@ async function joueurs(z,c,recharger){
   else if(photo_path)await api().supprimerImage(photo_path).catch(()=>{});})));
 }
 async function fiche(z,c,id,recharger){
- z.replaceChildren(n('p','Chargement…','kc-meta'));let p=await agir(z,null,()=>api().api('player_get',{id}));if(!p){z.append(b('← Retour',()=>joueurs(z.replaceChildren()||z,c,recharger),'kc-lien'));return;}
+ z.replaceChildren(n('p','Chargement…','kc-meta'));let p=await agir(z,null,()=>api().api('player_get',{id}));if(!p){z.append(b('← Retour',()=>{z.replaceChildren();joueurs(z,c,recharger);},'kc-lien'));return;}
  const urls=p.photo_path?await api().urls([p.photo_path]).catch(()=>new Map()):new Map();
  const tete=n('div',undefined,'kc-fiche-tete');const id2=n('div');id2.append(n('h3',p.prenom+' '+p.nom,'sp-titre'),n('p',[c.categories.find(k=>k.id===p.categorie_id)?.nom,p.poste,p.numero!==null?'n° '+p.numero:null,p.annee_naissance].filter(Boolean).join(' · '),'kc-meta'));
  tete.append(avatarJoueur(p,p.photo_path&&urls.get(p.photo_path),'l'),id2);
