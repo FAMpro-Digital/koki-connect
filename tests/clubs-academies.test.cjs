@@ -83,5 +83,6 @@ test('audit : helpers communs chargés avant le site public et l’espace acadé
 test('gardiens : titulaire et arrêts par match, staff seulement, jamais dans la page publique',()=>{
  const s=fs.readFileSync('assets/sport/club-space.js','utf8'),pub=fs.readFileSync('assets/sport/clubs-public.js','utf8');
  for(const cmd of ['gardien_save','gardien_delete','gardiens_list'])assert.match(s,new RegExp("'"+cmd+"'"),cmd);
- assert.match(s,/Ces statistiques restent privées/);
+ assert.match(s,/function estGardien\(p\)/);
+ assert.match(s,/match\(s\) titulaire/,'statistiques gardien dans la fiche joueur');
  assert.doesNotMatch(pub,/gardien|arrets|buts_encaisses/,'aucune statistique gardien sur la page publique');});
