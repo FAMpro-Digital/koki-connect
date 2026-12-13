@@ -10,10 +10,13 @@ const api=()=>window.KokiClubsAPI;
 function erreur(box,e,retry){box.replaceChildren(n('p',K.messageErreur(e),'portail-note'));if(retry)box.append(b('Réessayer',retry));}
 
 function agrandirPhoto(img){
+ const declencheur=document.activeElement;
  const dialog=document.createElement('dialog');dialog.className='kc-photo-ecran';dialog.setAttribute('aria-label','Photo en plein écran');
- const image=n('img');image.src=img.currentSrc||img.src;image.alt=img.alt;
+ const image=n('img');image.src=img.currentSrc||img.src;image.alt=img.alt||'Photo de l’académie';
  const close=b('Fermer la photo',()=>dialog.close(),'kc-photo-fermer');dialog.append(close,image);
- dialog.addEventListener('close',()=>dialog.remove());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+ // Le focus revient au bouton qui a ouvert la photo : la page d'accueil reste exactement où elle était.
+ dialog.addEventListener('close',()=>{dialog.remove();if(declencheur&&declencheur.isConnected)declencheur.focus();});
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
  document.body.append(dialog);dialog.showModal();close.focus();
 }
 function logo(club,urls,taille='m'){
@@ -67,6 +70,8 @@ async function page(slug){
  hero.append(compteur,actions);box.append(hero);
 
  const section=(titre,...contenu)=>{const s=n('section',undefined,'kc-section');s.append(n('h3',titre,'sp-titre'),...contenu);box.append(s);return s;};
+ const couverture=n('div',undefined,'kc-couverture');box.append(couverture);
+ const une=section('À la une');
  if(c.presentation)section('Présentation',n('p',c.presentation,'kc-texte'));
  if(c.historique)section('Notre histoire',n('p',c.historique,'kc-texte'));
  if(c.activites)section('Nos activités',n('p',c.activites,'kc-texte'));
@@ -80,6 +85,8 @@ async function page(slug){
  const carte=m=>{const a=n('article',undefined,'kc-match');const r=K.issueMatch(m);
   a.append(n('p',[m.categorie,m.competition,m.journee].filter(Boolean).join(' · '),'kc-meta'),n('p',m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur,'kc-score'),
    n('p',jour(m.date_match)+' · '+heure(m.date_match)+(m.lieu?' · '+m.lieu:'')+(m.statut!=='Terminé'?' · '+m.statut:''),'kc-meta'));if(r)a.append(n('span',r,'kc-issue kc-issue-'+r.toLowerCase()));return a;};
+ // À la une : prochain match et dernier résultat (données déjà chargées, aucune requête de plus).
+ if(avenir[0]||termines[0]){une.classList.add('kc-une');if(avenir[0])une.append(n('p','Prochain match','kc-meta'),carte(avenir[0]));if(termines[0])une.append(n('p','Dernier résultat','kc-meta'),carte(termines[0]));}else une.remove();
  if(avenir.length){const l=n('div',undefined,'sp-liste');avenir.slice(0,6).forEach(m=>l.append(carte(m)));section('Prochains matchs',l);}
  if(termines.length){const l=n('div',undefined,'sp-liste');termines.slice(0,10).forEach(m=>l.append(carte(m)));section('Résultats',l);}
  for(const co of c.competitions.filter(x=>x.classement.some(r=>r.joues>0))){
@@ -100,14 +107,18 @@ async function page(slug){
    a.append(n('p',p.type+' · '+jour(p.publication),'kc-meta'),n('h4',p.titre));if(p.evenement)a.append(n('p','📅 '+jour(p.evenement)+' '+heure(p.evenement)+(p.lieu?' · '+p.lieu:''),'kc-meta'));
    if(p.texte)a.append(n('p',p.texte,'kc-texte'));const g2=n('div',undefined,'kc-galerie');p.medias.map(media).filter(Boolean).forEach(x=>g2.append(x));if(g2.childElementCount)a.append(g2);
    a.append(b('Signaler',()=>signaler('post',p.id),'kc-lien'));s.append(a);}}
+ const photo=[...c.galerie,...c.publications.flatMap(p=>p.medias)].find(m=>m.type==='photo'&&m.storage_path);
+ if(photo){couverture.append(media(photo));}else couverture.remove();
  const gal=c.galerie.map(media).filter(Boolean);if(gal.length){const g2=n('div',undefined,'kc-galerie');gal.forEach(x=>g2.append(x));section('Galerie',g2);}
+ const contenu=c.presentation||c.historique||c.activites||c.categories.length||c.encadrement.length||c.matchs.length||c.competitions.length||c.buteurs.length||c.seances.length||c.joueurs.length||c.publications.length||c.galerie.length;
+ if(!contenu)box.append(n('p','Cette académie n’a pas encore publié de contenu. Revenez bientôt.','portail-note kc-vide'));
  const pied=n('p',undefined,'kc-pied');pied.append(b('Signaler cette page',()=>signaler('club',c.id),'kc-lien'),b('← Toutes les académies',()=>{if(window.KokiNavigation?.profondeur()>0)history.back();else window.KokiSport?.accueil();},'kc-lien'));box.append(pied);
  urlsPromise.then(us=>{if(g!==state.generation)return;for(const img of box.querySelectorAll('img[data-photo-path]')){const url=us.get(img.dataset.photoPath);if(url){img.src=url;img.hidden=false;img.style.display='';}}});
 }
 
 // Signalement dans une fenêtre dédiée (plus de prompt/alert/confirm) : motif obligatoire, précisions facultatives.
 function signaler(type,id){
- const fenetre=document.createElement('dialog');fenetre.className='kc-photo-ecran kc-signalement';fenetre.setAttribute('aria-labelledby','kc-sig-titre');
+ const fenetre=document.createElement('dialog');fenetre.className='kc-signalement';fenetre.setAttribute('aria-labelledby','kc-sig-titre');
  const titre=n('h3','Signaler un contenu','sp-titre');titre.id='kc-sig-titre';const corps=n('div');
  const fermer=()=>fenetre.close();
  fenetre.append(titre,corps);fenetre.addEventListener('close',()=>fenetre.remove());
