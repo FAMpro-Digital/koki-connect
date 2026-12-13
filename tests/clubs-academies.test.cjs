@@ -113,3 +113,9 @@ test('académie : onglets de l’espace relié à leur panneau (ARIA)', () => {
   assert.match(s, /aria-controls','kc-zone'/);
   assert.match(s, /zone\.setAttribute\('aria-labelledby',t\.id\)/);
 });
+
+test('académie : la couverture est le logo de l’équipe, sans recadrage', () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
+  assert.match(pub, /if\(c\.logo_path\)\{const img=n\('img'\)/);
+  assert.match(fs.readFileSync('assets/sport/clubs.css', 'utf8'), /\.kc-couverture-logo img \{/);
+});
