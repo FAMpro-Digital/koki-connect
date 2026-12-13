@@ -99,6 +99,7 @@ async function joueurs(z,c,recharger){
  const cats=optCategories(c);if(!cats.length){z.append(n('p',c.role==='responsable'?'Créez d’abord une catégorie (onglet Équipe).':'Aucune catégorie ne vous est confiée.','portail-note'));return;}
  const filtre=n('select');filtre.append(Object.assign(n('option','Toutes mes catégories'),{value:''}));for(const [v,t] of cats)filtre.append(Object.assign(n('option',t),{value:v}));
  const l=n('div',undefined,'kc-lignes');z.append(n('p','Fiches privées : visibles uniquement par le responsable et les entraîneurs de la catégorie.','kc-meta'),filtre,l);
+ gardiensCharger(z,c,cats).then(parCat=>z.append(gardiensPanneau(z,c,cats,parCat)));
  async function charger(){l.replaceChildren(n('p','Chargement…','kc-meta'));const xs=await agir(z,null,()=>api().api('players_list',{club_id:c.id,categorie_id:filtre.value||null}));if(!xs)return;const urls=await api().urls(xs.map(x=>x.photo_path)).catch(()=>new Map());l.replaceChildren();
   if(!xs.length)l.append(n('p','Aucun joueur.','kc-meta'));
   for(const p of xs){const r=b('',()=>fiche(z,c,p.id,recharger),'kc-ligne-bouton kc-ligne-joueur');const cat=c.categories.find(k=>k.id===p.categorie_id);const cs=p.consentement||{};
@@ -179,7 +180,7 @@ async function presences(host,c,s){
 async function matchs(z,c,recharger){
  const cats=optCategories(c);if(!cats.length){z.append(n('p','Aucune catégorie disponible.','portail-note'));return;}
  // Gardiens titulaires : une lecture par catégorie accessible (staff seulement).
- const gardiensParCat=new Map(await Promise.all(cats.map(async([id])=>[id,await agir(z,null,()=>api().api('gardiens_list',{club_id:c.id,categorie_id:id}))])));
+ const gardiensParCat=await gardiensCharger(z,c,cats);
  const comps=c.competitions.filter(x=>x.statut!=='archivée'&&(c.role==='responsable'||c.categories_entraineur.includes(x.categorie_id)));
  const cf=formulaire(null,[['categorie_id','Catégorie','select',{options:cats}],['competition_id','Compétition','select',{options:[['','Hors compétition (amical…)'],...comps.map(x=>[x.id,x.nom])]}],
   ['home_team_id','Équipe à domicile','select',{options:[['','—']]}],['away_team_id','Équipe à l’extérieur','select',{options:[['','—']]}],
@@ -199,7 +200,6 @@ async function matchs(z,c,recharger){
    const tf=formulaire(null,[['nom','Ajouter une équipe engagée','text',{requis:true,max:80}]],async(v,bt)=>{if(await agir(z,bt,()=>api().api('team_add',{competition_id:x.id,nom:v.nom}),'Équipe ajoutée.'))recharger('Matchs');},'Ajouter');
    const cl=b('Voir le classement',async e=>{const r=await agir(z,e.target,()=>api().api('standings',{competition_id:x.id}));if(!r)return;const p=n('pre',r.map((l,i)=>(i+1)+'. '+l.equipe+' — '+l.points+' pts ('+l.joues+' j., '+(l.diff>0?'+':'')+l.diff+')').join('\n'),'kc-pre');a.append(p);},'kc-lien');
    a.append(tf,cl);d.append(a);}return d;})()));
- z.append(gardiensPanneau(z,c,cats,gardiensParCat));
  const titulaires=new Map();for(const [,r] of gardiensParCat){if(!r)continue;const noms=new Map(r.stats.map(x=>[x.player_id,x.nom]));
   for(const t of r.titulaires)titulaires.set(t.match_id,{player_id:t.player_id,nom:noms.get(t.player_id)||'Gardien',arrets:t.arrets,buts_encaisses:t.buts_encaisses});}
  const l=n('div',undefined,'kc-lignes');z.append(n('h4','Matchs'),l);if(!c.matchs.length)l.append(n('p','Aucun match.','kc-meta'));
@@ -231,6 +231,7 @@ function gardienFormulaire(z,c,m,joueurs,tit,recharger){
  if(tit){f.append(b('Retirer le gardien',async e=>{if(!confirm('Retirer le gardien de ce match ?'))return;if(await agir(z,e.target,()=>api().api('gardien_delete',{match_id:m.id}),'Gardien retiré.'))recharger('Matchs');},'kc-lien'));}
  return f;
 }
+async function gardiensCharger(z,c,cats){return new Map(await Promise.all(cats.map(async([id])=>[id,await agir(z,null,()=>api().api('gardiens_list',{club_id:c.id,categorie_id:id}))])));}
 function gardiensPanneau(z,c,cats,parCat){
  const d=n('div');const sel=n('select');for(const [id,nom] of cats)sel.append(Object.assign(n('option',nom),{value:id}));
  const zone=n('div');
