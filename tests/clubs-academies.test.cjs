@@ -80,3 +80,8 @@ test('audit : helpers communs chargés avant le site public et l’espace acadé
  const html=fs.readFileSync('index.html','utf8');const i=f=>html.indexOf('src="assets/sport/'+f+'"');
  assert.ok(i('clubs-dom.js')>i('clubs-contract.js')&&i('clubs-dom.js')<i('clubs-public.js'));
  assert.match(fs.readFileSync('assets/sport/club-space.js','utf8'),/window\.KokiClubsDom/);});
+test('gardiens : titulaire et arrêts par match, staff seulement, jamais dans la page publique',()=>{
+ const s=fs.readFileSync('assets/sport/club-space.js','utf8'),pub=fs.readFileSync('assets/sport/clubs-public.js','utf8');
+ for(const cmd of ['gardien_save','gardien_delete','gardiens_list'])assert.match(s,new RegExp("'"+cmd+"'"),cmd);
+ assert.match(s,/Ces statistiques restent privées/);
+ assert.doesNotMatch(pub,/gardien|arrets|buts_encaisses/,'aucune statistique gardien sur la page publique');});
