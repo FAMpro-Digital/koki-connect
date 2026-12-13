@@ -94,3 +94,6 @@
 .kc-une { display: grid; gap: 8px; }
 .kc-vide { margin: 16px 0; }
 .kc-couverture-logo img { background: #fff; padding: 12px; box-sizing: border-box; max-height: 60vh; }
+.kc-hero-visuel { position: relative; z-index: 1; display: grid; place-items: center; margin: -18px -16px 14px; padding: 18px; background: #fff; border-radius: 22px 22px 0 0; }
+.kc-hero-visuel .kc-photo-agrandir { display: block; width: auto; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.kc-hero-visuel img { display: block; width: auto; height: auto; max-width: 100%; max-height: 220px; object-fit: contain; margin: 0 auto; }
