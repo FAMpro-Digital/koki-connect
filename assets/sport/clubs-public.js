@@ -4,12 +4,9 @@
 // Module masqué tant que config.json › modules.clubs ne vaut pas true.
 (function(){'use strict';
 const K=window.KokiClubsContract;
+const {n,b,jour,heure}=window.KokiClubsDom;
 const state={visible:false,generation:0};
-function n(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e;}
-function b(text,fn,cls){const e=n('button',text,cls||'sp-bouton');e.type='button';e.onclick=fn;return e;}
 const api=()=>window.KokiClubsAPI;
-const jour=d=>new Date(d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short',timeZone:'Africa/Dakar'});
-const heure=d=>new Date(d).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Dakar'});
 function erreur(box,e,retry){box.replaceChildren(n('p',K.messageErreur(e),'portail-note'));if(retry)box.append(b('Réessayer',retry));}
 
 function agrandirPhoto(img){
@@ -50,7 +47,8 @@ async function page(slug){
  const g=++state.generation;const box=KokiPortail.ouvrir('🎓 Académie');box.append(n('p','Chargement…','portail-meta koki-chargement'));
  let c;try{c=await api().lecture('club',{slug});}catch(e){if(g===state.generation)erreur(box,e,()=>page(slug));return;}
  if(g!==state.generation)return;
- const chemins=[c.logo_path,...c.encadrement.map(s=>s.photo_path),...c.joueurs.map(j=>j.photo_path),...c.galerie.map(m=>m.storage_path),...c.publications.flatMap(p=>p.medias.map(m=>m.storage_path))];
+ // Chemins vides (null) retirés : le lien signé n'est demandé que pour de vraies images.
+ const chemins=[c.logo_path,...c.encadrement.map(s=>s.photo_path),...c.joueurs.map(j=>j.photo_path),...c.galerie.map(m=>m.storage_path),...c.publications.flatMap(p=>p.medias.map(m=>m.storage_path))].filter(Boolean);
  const urlsPromise=api().urls(chemins).catch(()=>new Map());const urls=new Map();if(g!==state.generation)return;
  box.replaceChildren(); // titre « 🎓 Académie » conservé : le renommer créerait une 2e étape d'historique
  // En-tête
@@ -79,7 +77,7 @@ async function page(slug){
    p.append(av,n('strong',s.prenom+' '+s.nom),n('span',s.fonction,'kc-meta'));l.append(p);}section('Encadrement',l);}
  // Matchs
  const avenir=c.matchs.filter(m=>['À venir','En direct','Reporté'].includes(m.statut)).reverse(),termines=c.matchs.filter(m=>m.statut==='Terminé');
- const carte=m=>{const a=n('article',undefined,'kc-match');const r=K.issue(m,c.nom);
+ const carte=m=>{const a=n('article',undefined,'kc-match');const r=K.issueMatch(m);
   a.append(n('p',[m.categorie,m.competition,m.journee].filter(Boolean).join(' · '),'kc-meta'),n('p',m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur,'kc-score'),
    n('p',jour(m.date_match)+' · '+heure(m.date_match)+(m.lieu?' · '+m.lieu:'')+(m.statut!=='Terminé'?' · '+m.statut:''),'kc-meta'));if(r)a.append(n('span',r,'kc-issue kc-issue-'+r.toLowerCase()));return a;};
  if(avenir.length){const l=n('div',undefined,'sp-liste');avenir.slice(0,6).forEach(m=>l.append(carte(m)));section('Prochains matchs',l);}
@@ -107,11 +105,31 @@ async function page(slug){
  urlsPromise.then(us=>{if(g!==state.generation)return;for(const img of box.querySelectorAll('img[data-photo-path]')){const url=us.get(img.dataset.photoPath);if(url){img.src=url;img.hidden=false;img.style.display='';}}});
 }
 
-async function signaler(type,id){
- if(!await api().session()){if(confirm('Connectez-vous pour signaler un contenu. Ouvrir la connexion ?'))KokiPortail.profil();return;}
- const choix=K.MOTIFS_SIGNALEMENT.map((m,i)=>(i+1)+'. '+m).join('\n');const r=prompt('Motif du signalement :\n'+choix+'\n\nTapez le numéro :');if(!r)return;
- const motif=K.MOTIFS_SIGNALEMENT[Number(r)-1];if(!motif){alert('Motif invalide.');return;}const details=prompt('Précisions (facultatif) :')||'';
- try{await api().api('report',{cible_type:type,cible_id:id,motif,details:details.slice(0,1000)});alert('Merci. FAMpro Digital va examiner ce signalement.');}catch(e){alert(K.messageErreur(e));}
+// Signalement dans une fenêtre dédiée (plus de prompt/alert/confirm) : motif obligatoire, précisions facultatives.
+function signaler(type,id){
+ const fenetre=document.createElement('dialog');fenetre.className='kc-photo-ecran kc-signalement';fenetre.setAttribute('aria-labelledby','kc-sig-titre');
+ const titre=n('h3','Signaler un contenu','sp-titre');titre.id='kc-sig-titre';const corps=n('div');
+ const fermer=()=>fenetre.close();
+ fenetre.append(titre,corps);fenetre.addEventListener('close',()=>fenetre.remove());
+ fenetre.addEventListener('click',e=>{if(e.target===fenetre)fermer();});
+ document.body.append(fenetre);fenetre.showModal();
+ (async()=>{
+  let connecte=false;try{connecte=!!await api().session();}catch(_){}
+  if(!connecte){corps.append(n('p','Connectez-vous pour signaler un contenu.','portail-note'),b('Se connecter',()=>{fermer();KokiPortail.profil();}),b('Annuler',fermer,'kc-lien'));return;}
+  const sel=n('select');sel.id='kc-sig-motif';sel.append(Object.assign(n('option','Choisissez un motif'),{value:''}));
+  for(const m of K.MOTIFS_SIGNALEMENT)sel.append(Object.assign(n('option',m),{value:m}));
+  const ta=n('textarea');ta.id='kc-sig-details';ta.maxLength=1000;ta.rows=3;
+  const lab1=n('label','Motif');lab1.htmlFor=sel.id;const lab2=n('label','Précisions (facultatif)');lab2.htmlFor=ta.id;
+  const statut=n('p',undefined,'kc-statut');statut.setAttribute('role','status');
+  const envoyer=n('button','Envoyer le signalement','sp-bouton');envoyer.type='submit';
+  const f=n('form',undefined,'kc-form');f.append(lab1,sel,lab2,ta,statut,envoyer,b('Annuler',fermer,'kc-lien'));
+  f.onsubmit=async e=>{e.preventDefault();if(!sel.value){statut.textContent='Choisissez un motif.';statut.dataset.type='erreur';return;}
+   envoyer.disabled=true;
+   try{await api().api('report',{cible_type:type,cible_id:id,motif:sel.value,details:ta.value.trim().slice(0,1000)});
+    corps.replaceChildren(n('p','Merci. FAMpro Digital va examiner ce signalement.','portail-note'),b('Fermer',fermer,'sp-bouton'));}
+   catch(err){statut.textContent=K.messageErreur(err);statut.dataset.type='erreur';envoyer.disabled=false;}};
+  corps.append(f);sel.focus();
+ })();
 }
 
 // Démarrage : l'onglet n'apparaît que si le module est activé ; lien partagé ?academie=<slug>.
