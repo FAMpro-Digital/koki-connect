@@ -173,3 +173,10 @@ test("académies : un seul chargement de page à la fois (pas de double ouvertur
   assert.match(pub, /if\(state\.ouvertureEnCours\)return Promise\.resolve\(\);/);
   assert.match(pub, /\.finally\(\(\)=>\{state\.ouvertureEnCours=false;\}\)/);
 });
+
+test("académies : la carte de la liste est un vrai lien partageable", () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js','utf8');
+  assert.match(pub, /n\('a',undefined,'kc-carte kc-carte-vitrine'\)/);
+  assert.match(pub, /card\.href='\?academie='\+encodeURIComponent\(c\.slug\)/);
+  assert.match(pub, /e\.metaKey\|\|e\.ctrlKey/);
+});

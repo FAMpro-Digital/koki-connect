@@ -149,3 +149,5 @@
 /* Typographie (guide modern-web-guidance « typography ») : titres équilibrés, texte courant confortable à lire */
 .kc-liste h2, .kc-page h1, .kc-page h2, .kc-hero h1, .kc-carte-texte h3 { text-wrap: balance; }
 .kc-texte, .kc-resume-long { text-wrap: pretty; max-width: 65ch; }
+/* Carte-lien (guide modern-web-guidance « card ») : un vrai lien, sans soulignement */
+a.kc-carte { text-decoration: none; }

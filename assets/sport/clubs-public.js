@@ -58,7 +58,7 @@ function vue(){
    const urlsPromise=api().urls(clubs.map(c=>c.logo_path)).catch(()=>new Map());const urls=new Map();zone.replaceChildren();
    if(!clubs.length){zone.append(n('p','Aucune académie n’est encore publiée.','portail-note'));return;}
    const l=n('div',undefined,'sp-liste');
-   for(const c of clubs){const card=b('',()=>page(c.slug),'kc-carte kc-carte-vitrine');card.append(vitrine(c,urls));const t=n('span',undefined,'kc-carte-texte');
+   for(const c of clubs){const card=n('a',undefined,'kc-carte kc-carte-vitrine');card.href='?academie='+encodeURIComponent(c.slug);card.onclick=e=>{if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();page(c.slug);};card.append(vitrine(c,urls));const t=n('span',undefined,'kc-carte-texte');
     t.append(n('strong',c.nom),n('span',[c.type,c.discipline,c.localite].filter(Boolean).join(' · '),'kc-meta'));if(c.resume)t.append(n('span',c.resume,'kc-resume'));
     t.append(n('span','👥 '+c.abonnes+' abonné'+(c.abonnes>1?'s':''),'kc-meta'));card.append(t);l.append(card);}
    zone.append(l);urlsPromise.then(us=>{if(g!==state.generation)return;for(const img of zone.querySelectorAll('img[data-photo-path]')){const url=us.get(img.dataset.photoPath);if(url){img.src=url;img.hidden=false;img.style.display='';}}});
