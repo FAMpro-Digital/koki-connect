@@ -145,3 +145,12 @@ test('académie : après enregistrement, la fiche se referme et affiche les info
   assert.match(s, /details\('✏️ Modifier la page publique',fiche\)/);
   assert.match(s, /resumeAcademie\(z,c,fiche\);/);
 });
+
+test('galerie plein écran : défilement par flèches, balayage et compteur ; mouvement réduit respecté', () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
+  const css = fs.readFileSync('assets/sport/clubs.css', 'utf8');
+  assert.match(pub, /ArrowRight/);
+  assert.match(pub, /touchend/);
+  assert.match(pub, /kc-photo-compteur/);
+  assert.match(css, /prefers-reduced-motion: no-preference/);
+});
