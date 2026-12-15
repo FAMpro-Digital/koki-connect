@@ -9,15 +9,36 @@ const state={visible:false,generation:0};
 const api=()=>window.KokiClubsAPI;
 function erreur(box,e,retry){box.replaceChildren(n('p',K.messageErreur(e),'portail-note'));if(retry)box.append(b('Réessayer',retry));}
 
+// Galerie plein écran : toutes les photos visibles de la page, défilement par flèches, boutons ou balayage.
 function agrandirPhoto(img){
  const declencheur=document.activeElement;
- const dialog=document.createElement('dialog');dialog.className='kc-photo-ecran';dialog.setAttribute('aria-label','Photo en plein écran');
- const image=n('img');image.src=img.currentSrc||img.src;image.alt=img.alt||'Photo de l’académie';
- const close=b('Fermer la photo',()=>dialog.close(),'kc-photo-fermer');dialog.append(close,image);
- // Le focus revient au bouton qui a ouvert la photo : la page d'accueil reste exactement où elle était.
+ const photos=[...document.querySelectorAll('.kc-media img, .kc-hero-visuel img')].filter(i=>i.getAttribute('src')&&!i.hidden);
+ let index=Math.max(0,photos.indexOf(img));
+ const dialog=document.createElement('dialog');dialog.className='kc-photo-ecran';dialog.setAttribute('aria-label','Photos en plein écran');
+ const image=n('img');const compteur=n('p','','kc-photo-compteur');compteur.setAttribute('aria-live','polite');
+ const close=b('×',()=>dialog.close(),'kc-photo-fermer');close.setAttribute('aria-label','Fermer la photo');
+ const precedente=b('‹',()=>aller(-1),'kc-photo-nav kc-photo-precedente');precedente.setAttribute('aria-label','Photo précédente');
+ const suivante=b('›',()=>aller(1),'kc-photo-nav kc-photo-suivante');suivante.setAttribute('aria-label','Photo suivante');
+ function afficher(){const src=photos[index];if(!src)return;image.src=src.currentSrc||src.src;image.alt=src.alt||'Photo de l’académie';
+  compteur.textContent=(index+1)+' / '+photos.length;const multi=photos.length>1;precedente.hidden=suivante.hidden=!multi;}
+ function aller(pas){if(photos.length<2)return;index=(index+pas+photos.length)%photos.length;afficher();}
+ dialog.append(close,precedente,image,suivante,compteur);
+ dialog.addEventListener('keydown',e=>{if(e.key==='ArrowRight')aller(1);else if(e.key==='ArrowLeft')aller(-1);});
+ // Balayage tactile : un geste horizontal franc change de photo ; un geste vertical ne fait rien.
+ let debut=null;
+ dialog.addEventListener('touchstart',e=>{debut=e.touches[0].clientX;},{passive:true});
+ dialog.addEventListener('touchend',e=>{if(debut===null)return;const dx=e.changedTouches[0].clientX-debut;debut=null;if(Math.abs(dx)>50)aller(dx<0?1:-1);},{passive:true});
+ // Le focus revient au bouton qui a ouvert la photo : la page reste exactement où elle était.
  dialog.addEventListener('close',()=>{dialog.remove();if(declencheur&&declencheur.isConnected)declencheur.focus();});
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
- document.body.append(dialog);dialog.showModal();close.focus();
+ document.body.append(dialog);afficher();dialog.showModal();close.focus();
+}
+// Vitrine de l'accueil : grand panneau aux couleurs du club, logo entier (sans recadrage) ou initiales.
+function vitrine(club,urls){
+ const v=n('span',undefined,'kc-vitrine');const [c1,c2]=club.couleurs||['#087a3d'];v.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;
+ if(!club.logo_path){v.append(n('span',K.initiales(club.nom),'kc-vitrine-initiales'));return v;}
+ const u=urls.get(club.logo_path);const img=n('img');img.alt='Logo de '+club.nom;img.loading='lazy';img.decoding='async';img.dataset.photoPath=club.logo_path;img.hidden=!u;if(!u)img.style.display='none';if(u)img.src=u;
+ v.append(img);return v;
 }
 function logo(club,urls,taille='m'){
  const l=n('span',undefined,'sp-logo sp-logo-'+taille);const u=club.logo_path&&urls.get(club.logo_path);
@@ -37,7 +58,7 @@ function vue(){
    const urlsPromise=api().urls(clubs.map(c=>c.logo_path)).catch(()=>new Map());const urls=new Map();zone.replaceChildren();
    if(!clubs.length){zone.append(n('p','Aucune académie n’est encore publiée.','portail-note'));return;}
    const l=n('div',undefined,'sp-liste');
-   for(const c of clubs){const card=b('',()=>page(c.slug),'kc-carte');card.append(logo(c,urls,'l'));const t=n('span',undefined,'kc-carte-texte');
+   for(const c of clubs){const card=n('a',undefined,'kc-carte kc-carte-vitrine');card.href='?academie='+encodeURIComponent(c.slug);card.onclick=e=>{if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();page(c.slug);};card.append(vitrine(c,urls));const t=n('span',undefined,'kc-carte-texte');
     t.append(n('strong',c.nom),n('span',[c.type,c.discipline,c.localite].filter(Boolean).join(' · '),'kc-meta'));if(c.resume)t.append(n('span',c.resume,'kc-resume'));
     t.append(n('span','👥 '+c.abonnes+' abonné'+(c.abonnes>1?'s':''),'kc-meta'));card.append(t);l.append(card);}
    zone.append(l);urlsPromise.then(us=>{if(g!==state.generation)return;for(const img of zone.querySelectorAll('img[data-photo-path]')){const url=us.get(img.dataset.photoPath);if(url){img.src=url;img.hidden=false;img.style.display='';}}});
@@ -46,7 +67,9 @@ function vue(){
 }
 
 // ───── Page d'une académie ─────
-async function page(slug){
+// Un seul chargement à la fois : un double appui n'ouvre pas deux fois la page de l'académie.
+function page(slug){if(state.ouvertureEnCours)return Promise.resolve();state.ouvertureEnCours=true;return chargerPage(slug).finally(()=>{state.ouvertureEnCours=false;});}
+async function chargerPage(slug){
  const g=++state.generation;const box=KokiPortail.ouvrir('🎓 Académie');box.append(n('p','Chargement…','portail-meta koki-chargement'));
  let c;try{c=await api().lecture('club',{slug});}catch(e){if(g===state.generation)erreur(box,e,()=>page(slug));return;}
  if(g!==state.generation)return;

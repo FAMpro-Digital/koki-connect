@@ -63,7 +63,8 @@ test('retour : une seule étape d’historique par écran (titre jamais renommé
  for(const f of ['assets/sport/club-space.js','assets/sport/clubs-public.js']){const s=fs.readFileSync(f,'utf8');
   assert.doesNotMatch(s,/\$\('portail-titre'\)\.textContent\s*=/,f+' ne doit pas renommer le titre (2e étape d’historique)');}
  const cs=fs.readFileSync('assets/sport/club-space.js','utf8');
- assert.match(cs,/function retourListe\(\)\{if\(window\.KokiNavigation\?\.profondeur\(\)>0\)history\.back\(\);else ouvrir\(\);\}/);
+ assert.match(cs,/function retourListe\(\)\{if\(window\.KokiNavigation\?\.profondeur\(\)>0\)\{history\.back\(\);return;\}if\(modificationsEnAttente\(\)&&!confirm\(MSG_NON_ENREGISTRE\)\)return;ouvrir\(\);\}/);
+  assert.match(fs.readFileSync('assets/portail/navigation.js','utf8'), /window\.KokiGardes/);
  assert.match(fs.readFileSync('assets/sport/clubs-public.js','utf8'),/sp-logo sp-logo-m kc-avatar-joueur'\);if\(u\)\{const i=n\('img'\);i\.src=u;i\.alt='';av\.append\(i\);\}else av\.append\(n\('span',K\.initiales\(s\.prenom/,'initiales des encadrants visibles');
 });
 test('audit : résultat de match sans comparaison de noms, signalement sans prompt()',()=>{
@@ -144,4 +145,39 @@ test('académie : après enregistrement, la fiche se referme et affiche les info
   assert.match(s, /function resumeAcademie\(z,c,fiche\)/);
   assert.match(s, /details\('✏️ Modifier la page publique',fiche\)/);
   assert.match(s, /resumeAcademie\(z,c,fiche\);/);
+});
+
+test('galerie plein écran : défilement par flèches, balayage et compteur ; mouvement réduit respecté', () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
+  const css = fs.readFileSync('assets/sport/clubs.css', 'utf8');
+  assert.match(pub, /ArrowRight/);
+  assert.match(pub, /touchend/);
+  assert.match(pub, /kc-photo-compteur/);
+  assert.match(css, /prefers-reduced-motion: no-preference/);
+});
+
+test('navigation académies : formulaires non enregistrés protégés, panneau mobile, vitrine et focus visible', () => {
+  const s = fs.readFileSync('assets/sport/club-space.js', 'utf8');
+  const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
+  const css = fs.readFileSync('assets/sport/clubs.css', 'utf8');
+  assert.match(s, /modificationsEnAttente\(\)&&!confirm\(MSG_NON_ENREGISTRE\)/);
+  assert.match(s, /addEventListener\('beforeunload'/);
+  assert.match(s, /f\.dataset\.modifie='1'/);
+  assert.match(pub, /function vitrine\(club,urls\)/);
+  assert.match(css, /\.kc-carte-vitrine/);
+  assert.match(css, /@media \(max-width: 640px\)\s*\{\s*\.kc-signalement/);
+  assert.match(css, /:focus-visible/);
+});
+
+test("académies : un seul chargement de page à la fois (pas de double ouverture)", () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js','utf8');
+  assert.match(pub, /if\(state\.ouvertureEnCours\)return Promise\.resolve\(\);/);
+  assert.match(pub, /\.finally\(\(\)=>\{state\.ouvertureEnCours=false;\}\)/);
+});
+
+test("académies : la carte de la liste est un vrai lien partageable", () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js','utf8');
+  assert.match(pub, /n\('a',undefined,'kc-carte kc-carte-vitrine'\)/);
+  assert.match(pub, /card\.href='\?academie='\+encodeURIComponent\(c\.slug\)/);
+  assert.match(pub, /e\.metaKey\|\|e\.ctrlKey/);
 });
