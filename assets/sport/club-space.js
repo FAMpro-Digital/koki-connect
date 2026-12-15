@@ -164,13 +164,24 @@ async function seances(z,c,recharger){
   ['duree','Durée','select',{options:[['60','1 h'],['90','1 h 30'],['120','2 h'],['150','2 h 30']],valeur:'90'}],['lieu','Lieu','text',{max:120,placeholder:'Stade de Koki'}],['theme','Thème','text',{max:200}]],async(v,bt,f)=>{
   if(!v.debut){statut(z,'Indiquez la date et l’heure.','erreur');return;}const fin=new Date(Date.parse(v.debut)+Number(v.duree)*60000).toISOString();const {duree:_duree,...rest}=v;
   if(await agir(z,bt,()=>api().api('session_save',{request_id:rid(),club_id:c.id,...rest,fin}),'Entraînement programmé.')){f.reset();liste();}})));
+ // Modifier une séance existante : même formulaire, préremplis ; le serveur contrôle la révision (pas d'écrasement silencieux).
+ function modifier(s,box){
+  const minutes=Math.round((Date.parse(s.fin)-Date.parse(s.debut))/60000);const durees=[['60','1 h'],['90','1 h 30'],['120','2 h'],['150','2 h 30']];
+  if(!durees.some(([v])=>v===String(minutes)))durees.unshift([String(minutes),minutes+' min']);
+  return formulaire(null,[['categorie_id','Catégorie','select',{options:cats,valeur:s.categorie_id}],['debut','Début','datetime',{requis:true,valeur:s.debut}],
+   ['duree','Durée','select',{options:durees,valeur:String(minutes)}],['lieu','Lieu','text',{max:120,valeur:s.lieu||''}],['theme','Thème','text',{max:200,valeur:s.theme||''}]],
+   async(v,bt)=>{if(!v.debut){statut(box,'Indiquez la date et l’heure.','erreur');return;}
+    const {duree,...rest}=v;const fin=new Date(Date.parse(v.debut)+Number(duree)*60000).toISOString();
+    if(await agir(box,bt,()=>api().api('session_save',{id:s.id,revision:s.revision,club_id:c.id,...rest,fin}),'Entraînement modifié.'))liste();},
+   'Enregistrer les modifications');
+ }
  const l=n('div',undefined,'kc-lignes');z.append(l);
  async function liste(){const xs=await agir(z,null,()=>api().api('sessions_list',{club_id:c.id}));if(!xs)return;l.replaceChildren();if(!xs.length)l.append(n('p','Aucun entraînement sur la période.','kc-meta'));
   for(const s of xs.reverse()){const peut=c.role==='responsable'||c.categories_entraineur.includes(s.categorie_id);const a=n('article',undefined,'kc-carte-ligne');
    a.append(n('strong',jour(s.debut)+' · '+heure(s.debut)+'–'+heure(s.fin)+' · '+s.categorie),n('span',[s.lieu,s.theme,K.STATUTS_SEANCE[s.statut]].filter(Boolean).join(' · '),'kc-meta'));
    if(peut){const sel=n('select');for(const [v,t] of Object.entries(K.STATUTS_SEANCE))sel.append(Object.assign(n('option',t),{value:v,selected:v===s.statut}));
     sel.onchange=()=>agir(z,sel,()=>api().api('session_save',{id:s.id,revision:s.revision,categorie_id:s.categorie_id,debut:s.debut,fin:s.fin,statut:sel.value}),'Statut enregistré.').then(r=>r&&liste());
-    a.append(sel,b('Présences',()=>presences(a,c,s),'sp-bouton sp-bouton-clair'));}l.append(a);}}
+    a.append(sel,b('Présences',()=>presences(a,c,s),'sp-bouton sp-bouton-clair'),details('✏️ Modifier cet entraînement',modifier(s,a)));}l.append(a);}}
  liste();
 }
 async function presences(host,c,s){

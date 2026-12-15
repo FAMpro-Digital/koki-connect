@@ -119,3 +119,9 @@ test('académie : l’en-tête affiche le logo de l’équipe en entier, sans re
   assert.match(pub, /kc-hero-visuel/);
   assert.match(fs.readFileSync('assets/sport/clubs.css', 'utf8'), /\.kc-hero-visuel img \{/);
 });
+
+test('entraînements : modification d’une séance par session_save (id + révision)', () => {
+  const s = fs.readFileSync('assets/sport/club-space.js', 'utf8');
+  assert.match(s, /session_save',\{id:s\.id,revision:s\.revision,club_id:c\.id/);
+  assert.match(s, /Modifier cet entraînement/);
+});
