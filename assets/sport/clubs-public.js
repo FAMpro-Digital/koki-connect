@@ -33,6 +33,13 @@ function agrandirPhoto(img){
  dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
  document.body.append(dialog);afficher();dialog.showModal();close.focus();
 }
+// Vitrine de l'accueil : grand panneau aux couleurs du club, logo entier (sans recadrage) ou initiales.
+function vitrine(club,urls){
+ const v=n('span',undefined,'kc-vitrine');const [c1,c2]=club.couleurs||['#087a3d'];v.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;
+ if(!club.logo_path){v.append(n('span',K.initiales(club.nom),'kc-vitrine-initiales'));return v;}
+ const u=urls.get(club.logo_path);const img=n('img');img.alt='Logo de '+club.nom;img.loading='lazy';img.decoding='async';img.dataset.photoPath=club.logo_path;img.hidden=!u;if(!u)img.style.display='none';if(u)img.src=u;
+ v.append(img);return v;
+}
 function logo(club,urls,taille='m'){
  const l=n('span',undefined,'sp-logo sp-logo-'+taille);const u=club.logo_path&&urls.get(club.logo_path);
  const [c1,c2]=club.couleurs||['#087a3d'];l.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;
@@ -51,7 +58,7 @@ function vue(){
    const urlsPromise=api().urls(clubs.map(c=>c.logo_path)).catch(()=>new Map());const urls=new Map();zone.replaceChildren();
    if(!clubs.length){zone.append(n('p','Aucune académie n’est encore publiée.','portail-note'));return;}
    const l=n('div',undefined,'sp-liste');
-   for(const c of clubs){const card=b('',()=>page(c.slug),'kc-carte');card.append(logo(c,urls,'l'));const t=n('span',undefined,'kc-carte-texte');
+   for(const c of clubs){const card=b('',()=>page(c.slug),'kc-carte kc-carte-vitrine');card.append(vitrine(c,urls));const t=n('span',undefined,'kc-carte-texte');
     t.append(n('strong',c.nom),n('span',[c.type,c.discipline,c.localite].filter(Boolean).join(' · '),'kc-meta'));if(c.resume)t.append(n('span',c.resume,'kc-resume'));
     t.append(n('span','👥 '+c.abonnes+' abonné'+(c.abonnes>1?'s':''),'kc-meta'));card.append(t);l.append(card);}
    zone.append(l);urlsPromise.then(us=>{if(g!==state.generation)return;for(const img of zone.querySelectorAll('img[data-photo-path]')){const url=us.get(img.dataset.photoPath);if(url){img.src=url;img.hidden=false;img.style.display='';}}});

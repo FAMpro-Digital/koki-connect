@@ -109,3 +109,39 @@
   .kc-photo-ecran[open] { animation: kc-fondu .25s ease-out; }
   @keyframes kc-fondu { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* ───── Accueil : vitrine des académies (grand panneau, logo entier) ───── */
+.kc-carte-vitrine { flex-wrap: wrap; align-items: stretch; gap: 10px; padding: 10px !important; border-radius: 20px !important; box-shadow: 0 6px 18px rgba(11,90,60,.08); }
+.kc-carte-vitrine .kc-carte-texte { flex: 1 1 auto; padding: 0 4px 4px; }
+.kc-vitrine { flex: 0 0 100%; display: grid; place-items: center; height: 180px; border-radius: 14px; overflow: hidden; }
+.kc-vitrine img { max-width: 70%; max-height: 80%; width: auto; height: auto; object-fit: contain; }
+.kc-vitrine-initiales { font-size: 44px; font-weight: 800; color: #fff; }
+.kc-carte-vitrine > .sp-logo { display: none; }
+@media (min-width: 768px) { .kc-liste .sp-liste { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; } .kc-vitrine { height: 220px; } }
+@media (min-width: 1100px) { .kc-liste .sp-liste { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+
+/* ───── Mise en page tablette et ordinateur ───── */
+@media (min-width: 768px) {
+  .kc-personnes { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .kc-galerie { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .kc-match-liste, .kc-liste-matchs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .kc-hero-visuel img { max-height: 280px; }
+  .kc-texte { max-width: 70ch; }
+}
+
+/* ───── Signalement : panneau coulissant depuis le bas sur mobile ───── */
+@media (max-width: 640px) {
+  .kc-signalement { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; max-height: 88dvh; overflow-y: auto; border-radius: 20px 20px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kc-signalement[open] { animation: kc-monte .28s cubic-bezier(.2,.8,.2,1); }
+  @keyframes kc-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .kc-carte { transition: transform .2s ease, box-shadow .2s ease; }
+  .kc-carte:active { transform: scale(.985); }
+  .kc-photo-agrandir img { transition: opacity .2s ease; }
+}
+
+/* ───── Accessibilité : focus visible sur les éléments interactifs ───── */
+.kc-carte:focus-visible, .kc-lien:focus-visible, .kc-photo-agrandir:focus-visible, .kc-actions a:focus-visible, .kc-actions button:focus-visible, .kc-onglets .sp-onglet:focus-visible {
+  outline: 3px solid var(--sp-orange, #f28c28); outline-offset: 3px; border-radius: 10px;
+}

@@ -13,6 +13,7 @@ async function agir(box,bouton,fn,ok){bouton&&(bouton.disabled=true);try{const r
 // Formulaire simple. champs : [nom, libellé, type, {options, valeur, requis, max, aide, min}]
 function formulaire(titre,champs,envoyer,libelle='Enregistrer'){
  const f=n('form',undefined,'kc-form');if(titre)f.append(n('h4',titre));const inputs={};
+ f.addEventListener('input',()=>{f.dataset.modifie='1';});f.addEventListener('change',()=>{f.dataset.modifie='1';});
  for(const [nom,lab,type='text',o={}] of champs){
   const id='kc-'+nom+'-'+Math.random().toString(36).slice(2,8);const w=n('div',undefined,'kc-champ');let el;
   if(type==='textarea'){el=n('textarea');el.rows=o.rows||4;}
@@ -56,7 +57,11 @@ async function ouvrir(){
 }
 
 // Retour à la liste : une étape d'historique en arrière quand on vient d'elle, sinon on l'ouvre.
-function retourListe(){if(window.KokiNavigation?.profondeur()>0)history.back();else ouvrir();}
+// Formulaires modifiés mais pas encore enregistrés : on demande confirmation avant de quitter l'onglet ou l'espace.
+const MSG_NON_ENREGISTRE='Des modifications ne sont pas enregistrées. Quitter quand même ?';
+function modificationsEnAttente(){return !!document.querySelector('.kc-form[data-modifie="1"]');}
+window.addEventListener('beforeunload',e=>{if(modificationsEnAttente()){e.preventDefault();e.returnValue='';}});
+function retourListe(){if(modificationsEnAttente()&&!confirm(MSG_NON_ENREGISTRE))return;if(window.KokiNavigation?.profondeur()>0)history.back();else ouvrir();}
 // ═════ Espace d'une académie ═════
 const ONGLETS={responsable:['Tableau','Joueurs','Entraînements','Matchs','Publications','Équipe','Académie'],entraineur:['Tableau','Joueurs','Entraînements','Matchs'],communication:['Tableau','Publications','Académie']};
 async function club(id,onglet='Tableau'){
@@ -76,7 +81,7 @@ async function club(id,onglet='Tableau'){
  function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;if(actif)zone.setAttribute('aria-labelledby',t.id);}zone.replaceChildren();
   ({Tableau:tableau,Joueurs:joueurs,'Entraînements':seances,Matchs:matchs,Publications:publications,'Équipe':equipe,'Académie':academie}[onglet])(zone,c,recharger);}
  // Retour : chaque changement d'onglet ajoute une étape ; la touche Retour (ou le bouton orange) revient à l'onglet précédent.
- function allerOnglet(o){if(o===onglet)return;onglet=o;try{history.pushState({...(history.state||{}),kokiOnglet:o},'');}catch(_){}rendre();}
+ function allerOnglet(o){if(o===onglet)return;if(modificationsEnAttente()&&!confirm(MSG_NON_ENREGISTRE))return;onglet=o;try{history.pushState({...(history.state||{}),kokiOnglet:o},'');}catch(_){}rendre();}
  try{history.replaceState({...(history.state||{}),kokiOnglet:onglet},'');}catch(_){}
  const surRetour=e=>{if(!box.isConnected){window.removeEventListener('popstate',surRetour);return;}
   const o=e.state&&e.state.kokiOnglet;if(!o||o===onglet||!liste.includes(o))return;onglet=o;rendre();};
