@@ -108,6 +108,9 @@
   window.addEventListener('popstate', e => {
     pas = (e.state && e.state.kokiPas) || 0;
     if (ignorerPop > 0) { ignorerPop--; return; }
+    // Gardes (ex. formulaire non enregistré) : si l'une demande confirmation et que l'utilisateur refuse, on revient sur la page.
+    const blocage = (window.KokiGardes || []).map(g => { try { return g(); } catch (_) { return ''; } }).find(Boolean);
+    if (blocage && !confirm(blocage)) { ignorerPop++; history.go(1); return; }
     const cible = (e.state && e.state.kokiVue) || 0;
     if (cible >= pile.length) return;            // retour interne d'une page (boutique, espace pro) : géré par la page
     const etape = pile[cible];

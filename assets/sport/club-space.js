@@ -61,7 +61,8 @@ async function ouvrir(){
 const MSG_NON_ENREGISTRE='Des modifications ne sont pas enregistrées. Quitter quand même ?';
 function modificationsEnAttente(){return !!document.querySelector('.kc-form[data-modifie="1"]');}
 window.addEventListener('beforeunload',e=>{if(modificationsEnAttente()){e.preventDefault();e.returnValue='';}});
-function retourListe(){if(modificationsEnAttente()&&!confirm(MSG_NON_ENREGISTRE))return;if(window.KokiNavigation?.profondeur()>0)history.back();else ouvrir();}
+(window.KokiGardes=window.KokiGardes||[]).push(()=>modificationsEnAttente()?MSG_NON_ENREGISTRE:'');
+function retourListe(){if(window.KokiNavigation?.profondeur()>0){history.back();return;}if(modificationsEnAttente()&&!confirm(MSG_NON_ENREGISTRE))return;ouvrir();}
 // ═════ Espace d'une académie ═════
 const ONGLETS={responsable:['Tableau','Joueurs','Entraînements','Matchs','Publications','Équipe','Académie'],entraineur:['Tableau','Joueurs','Entraînements','Matchs'],communication:['Tableau','Publications','Académie']};
 async function club(id,onglet='Tableau'){

@@ -63,7 +63,8 @@ test('retour : une seule étape d’historique par écran (titre jamais renommé
  for(const f of ['assets/sport/club-space.js','assets/sport/clubs-public.js']){const s=fs.readFileSync(f,'utf8');
   assert.doesNotMatch(s,/\$\('portail-titre'\)\.textContent\s*=/,f+' ne doit pas renommer le titre (2e étape d’historique)');}
  const cs=fs.readFileSync('assets/sport/club-space.js','utf8');
- assert.match(cs,/function retourListe\(\)\{if\(modificationsEnAttente\(\)&&!confirm\(MSG_NON_ENREGISTRE\)\)return;if\(window\.KokiNavigation\?\.profondeur\(\)>0\)history\.back\(\);else ouvrir\(\);\}/);
+ assert.match(cs,/function retourListe\(\)\{if\(window\.KokiNavigation\?\.profondeur\(\)>0\)\{history\.back\(\);return;\}if\(modificationsEnAttente\(\)&&!confirm\(MSG_NON_ENREGISTRE\)\)return;ouvrir\(\);\}/);
+  assert.match(fs.readFileSync('assets/portail/navigation.js','utf8'), /window\.KokiGardes/);
  assert.match(fs.readFileSync('assets/sport/clubs-public.js','utf8'),/sp-logo sp-logo-m kc-avatar-joueur'\);if\(u\)\{const i=n\('img'\);i\.src=u;i\.alt='';av\.append\(i\);\}else av\.append\(n\('span',K\.initiales\(s\.prenom/,'initiales des encadrants visibles');
 });
 test('audit : résultat de match sans comparaison de noms, signalement sans prompt()',()=>{
