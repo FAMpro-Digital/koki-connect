@@ -132,3 +132,9 @@ test('publications : photo jointe directement à une nouvelle publication', () =
   assert.match(s, /media_add',\{club_id:c\.id,post_id:r\.id,type:'photo'/);
   assert.match(s, /const \{photo,legende_photo,contient_mineurs,joueurs,\.\.\.publication\}=v;/);
 });
+
+test('publications : suppression d’un brouillon (post_delete, définitive, réservée aux brouillons)', () => {
+  const s = fs.readFileSync('assets/sport/club-space.js', 'utf8');
+  assert.match(s, /if\(p\.statut==='brouillon'\)a\.append\(b\('🗑️ Supprimer ce brouillon'/);
+  assert.match(s, /api\(\)\.api\('post_delete',\{id:p\.id,revision:p\.revision\}\)/);
+});

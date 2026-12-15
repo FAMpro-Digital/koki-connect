@@ -286,6 +286,9 @@ async function publications(z,c,recharger){
   else{a.append(details('✏️ Modifier',formulaire(null,champs(p),async(v,bt)=>{if(await agir(z,bt,()=>api().api('post_save',{id:p.id,revision:p.revision,...v}),'Publication enregistrée.'))recharger('Publications');})));
    const pub=b(p.statut==='publié'?'Repasser en brouillon':'Publier',async e=>{if(await agir(z,e.target,()=>api().api('post_publish',{id:p.id,revision:p.revision,publier:p.statut!=='publié'}),p.statut==='publié'?'Retirée de la page publique.':'Publiée.'))recharger('Publications');},'sp-bouton');
    pub.disabled=p.statut!=='publié'&&c.statut!=='Actif';a.append(pub);
+   // Suppression : seulement pour un brouillon (une publication publiée repasse d'abord en brouillon). Définitive, avec ses photos.
+   if(p.statut==='brouillon')a.append(b('🗑️ Supprimer ce brouillon',async e=>{if(!confirm('Supprimer ce brouillon et ses photos ? Cette action est définitive.'))return;
+    const r=await agir(z,e.target,()=>api().api('post_delete',{id:p.id,revision:p.revision}));if(r){for(const chemin of r.storage_paths||[])await api().supprimerImage(chemin).catch(()=>{});recharger('Publications');}},'kc-lien'));
    if(p.statut==='publié'&&['aucun','refusé'].includes(p.relais))a.append(b('Proposer au fil Koki Connect',async e=>{if(await agir(z,e.target,()=>api().api('post_relay',{id:p.id,revision:p.revision}),'Proposition envoyée à FAMpro Digital.'))recharger('Publications');},'kc-lien'));
    const m=n('div');a.append(details('🖼️ Photos et vidéos',m));m.ontoggle=null;medias(m,c,p,tag,z);}
   z.append(a);}
