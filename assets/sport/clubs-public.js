@@ -67,7 +67,9 @@ function vue(){
 }
 
 // ───── Page d'une académie ─────
-async function page(slug){
+// Un seul chargement à la fois : un double appui n'ouvre pas deux fois la page de l'académie.
+function page(slug){if(state.ouvertureEnCours)return Promise.resolve();state.ouvertureEnCours=true;return chargerPage(slug).finally(()=>{state.ouvertureEnCours=false;});}
+async function chargerPage(slug){
  const g=++state.generation;const box=KokiPortail.ouvrir('🎓 Académie');box.append(n('p','Chargement…','portail-meta koki-chargement'));
  let c;try{c=await api().lecture('club',{slug});}catch(e){if(g===state.generation)erreur(box,e,()=>page(slug));return;}
  if(g!==state.generation)return;

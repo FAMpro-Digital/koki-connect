@@ -167,3 +167,9 @@ test('navigation académies : formulaires non enregistrés protégés, panneau m
   assert.match(css, /@media \(max-width: 640px\)\s*\{\s*\.kc-signalement/);
   assert.match(css, /:focus-visible/);
 });
+
+test("académies : un seul chargement de page à la fois (pas de double ouverture)", () => {
+  const pub = fs.readFileSync('assets/sport/clubs-public.js','utf8');
+  assert.match(pub, /if\(state\.ouvertureEnCours\)return Promise\.resolve\(\);/);
+  assert.match(pub, /\.finally\(\(\)=>\{state\.ouvertureEnCours=false;\}\)/);
+});
