@@ -264,10 +264,23 @@ function gardiensPanneau(z,c,cats,parCat){
 async function publications(z,c,recharger){
  const champs=p=>[['type','Type','select',{options:K.TYPES_POST.map(x=>[x,x]),valeur:p?.type}],['titre','Titre','text',{requis:true,max:180,valeur:p?.titre}],['texte','Texte','textarea',{max:10000,valeur:p?.texte,rows:6}],
   ['evenement','Date de l’événement (si « Événement »)','datetime',{valeur:p?.evenement}],['lieu','Lieu','text',{max:120,valeur:p?.lieu}]];
- z.append(details('➕ Nouvelle publication',formulaire(null,champs(),async(v,bt)=>{if(v.type==='Événement'&&!v.evenement){statut(z,'Indiquez la date de l’événement.','erreur');return;}
-  const r=await agir(z,bt,()=>api().api('post_save',{request_id:rid(),club_id:c.id,...v}),'Brouillon enregistré : ajoutez des photos puis publiez.');if(r)recharger('Publications');},'Enregistrer le brouillon')));
- if(c.statut!=='Actif')z.append(n('p','La publication sera possible dès que l’académie sera validée.','portail-note'));
+ // Joueurs reconnaissables : même liste que pour les photos ajoutées après coup.
  const tag=await agir(z,null,()=>api().api('tagging_list',{club_id:c.id}))||[];
+ const opts=tag.map(t=>[t.id,t.nom+' ('+t.categorie+')'+(t.photo?' 📷✓':' 📷✗')+(t.video?' 🎥✓':' 🎥✗')]);
+ // Création : photo facultative jointe au brouillon (même envoi que « Photos et vidéos », rattachée au brouillon créé).
+ const photoChamps=[['photo','Photo (facultatif)','file',{}],['legende_photo','Légende de la photo','text',{max:300}],
+  ['contient_mineurs','Des joueurs sont reconnaissables sur cette photo','checkbox',{valeur:true}],['joueurs','Joueurs reconnaissables','checks',{options:opts}]];
+ z.append(details('➕ Nouvelle publication',formulaire(null,[...champs(),...photoChamps],async(v,bt)=>{
+  const {photo,legende_photo,contient_mineurs,joueurs,...publication}=v;
+  if(publication.type==='Événement'&&!publication.evenement){statut(z,'Indiquez la date de l’événement.','erreur');return;}
+  if(photo&&contient_mineurs&&!joueurs.length){statut(z,'Désignez les joueurs reconnaissables, ou décochez la case si personne n’est reconnaissable.','erreur');return;}
+  const r=await agir(z,bt,()=>api().api('post_save',{request_id:rid(),club_id:c.id,...publication}));if(!r)return;
+  if(photo){const path=await agir(z,bt,()=>api().image(c.id,photo));
+   if(path){const m=await agir(z,bt,()=>api().api('media_add',{club_id:c.id,post_id:r.id,type:'photo',storage_path:path,legende:legende_photo,contient_mineurs,joueurs:contient_mineurs?joueurs:[]}));
+    if(!m)await api().supprimerImage(path).catch(()=>{});}
+   else{statut(z,'Brouillon enregistré, mais la photo n’a pas pu être envoyée : ajoutez-la dans « Photos et vidéos ».','erreur');recharger('Publications');return;}}
+  recharger('Publications');},'Enregistrer le brouillon')));
+ if(c.statut!=='Actif')z.append(n('p','La publication sera possible dès que l’académie sera validée.','portail-note'));
  for(const p of c.publications){const a=n('article',undefined,'kc-carte-ligne');a.append(n('strong',p.titre),n('span',p.type+' · '+p.statut+(p.publication?' · '+jour(p.publication):'')+(p.relais!=='aucun'?' · relais '+p.relais:''),'kc-meta'));
   if(p.statut==='masqué')a.append(n('p','Masquée par la modération FAMpro Digital. Motif : '+(p.motif||''),'portail-note'));
   else{a.append(details('✏️ Modifier',formulaire(null,champs(p),async(v,bt)=>{if(await agir(z,bt,()=>api().api('post_save',{id:p.id,revision:p.revision,...v}),'Publication enregistrée.'))recharger('Publications');})));

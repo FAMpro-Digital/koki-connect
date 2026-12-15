@@ -125,3 +125,10 @@ test('entraînements : modification d’une séance par session_save (id + révi
   assert.match(s, /session_save',\{id:s\.id,revision:s\.revision,club_id:c\.id/);
   assert.match(s, /Modifier cet entraînement/);
 });
+
+test('publications : photo jointe directement à une nouvelle publication', () => {
+  const s = fs.readFileSync('assets/sport/club-space.js', 'utf8');
+  assert.match(s, /\['photo','Photo \(facultatif\)','file'/);
+  assert.match(s, /media_add',\{club_id:c\.id,post_id:r\.id,type:'photo'/);
+  assert.match(s, /const \{photo,legende_photo,contient_mineurs,joueurs,\.\.\.publication\}=v;/);
+});
