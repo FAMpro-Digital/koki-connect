@@ -346,13 +346,29 @@ function equipe(z,c,recharger){
 
 // ───── Profil public de l'académie ─────
 function academie(z,c,recharger){
- z.append(formulaire('Page publique de l’académie',[['nom','Nom','text',{requis:true,max:120,valeur:c.nom}],['type','Type','select',{options:K.TYPES.map(x=>[x,x]),valeur:c.type}],['discipline','Discipline','select',{options:K.DISCIPLINES.map(x=>[x,x]),valeur:c.discipline}],
+ const fiche=formulaire('Page publique de l’académie',[['nom','Nom','text',{requis:true,max:120,valeur:c.nom}],['type','Type','select',{options:K.TYPES.map(x=>[x,x]),valeur:c.type}],['discipline','Discipline','select',{options:K.DISCIPLINES.map(x=>[x,x]),valeur:c.discipline}],
   ['presentation','Présentation','textarea',{max:3000,valeur:c.presentation}],['historique','Historique','textarea',{max:5000,valeur:c.historique}],['activites','Activités','textarea',{max:2000,valeur:c.activites}],
   ['adresse','Adresse / terrain','text',{max:200,valeur:c.adresse}],['telephone','Téléphone public','tel',{max:24,valeur:c.telephone}],['whatsapp','WhatsApp public','tel',{max:24,valeur:c.whatsapp}],
   ['couleur1','Couleur principale','color',{valeur:(c.couleurs||[])[0]||'#087a3d'}],['couleur2','Couleur secondaire','color',{valeur:(c.couleurs||[])[1]||'#f28c28'}],['logo','Logo','file']],async(v,bt)=>{
   if(!K.telephoneValide(v.telephone)||!K.telephoneValide(v.whatsapp)){statut(z,'Numéro invalide.','erreur');return;}
   const {logo,couleur1,couleur2,...rest}=v;let logo_path;if(logo){logo_path=await agir(z,bt,()=>api().image(c.id,logo));if(!logo_path)return;}
-  if(await agir(z,bt,()=>api().api('club_update',{club_id:c.id,revision:c.revision,...rest,couleurs:[couleur1,couleur2].filter(K.couleurValide),...(logo_path?{logo_path}:{})}),'Page enregistrée.'))recharger('Académie');}));
+  if(await agir(z,bt,()=>api().api('club_update',{club_id:c.id,revision:c.revision,...rest,couleurs:[couleur1,couleur2].filter(K.couleurValide),...(logo_path?{logo_path}:{})}),'Page enregistrée.'))recharger('Académie');});
+ // Après enregistrement, l'onglet est rechargé : la fiche se referme et l'on voit les informations de l'académie.
+ resumeAcademie(z,c,fiche);
+}
+
+// Informations de l'académie en lecture seule ; le formulaire reste replié dessous.
+function resumeAcademie(z,c,fiche){
+ const r=n('section',undefined,'kc-carte-ligne');
+ r.append(n('strong',c.nom),n('span',[c.type,c.discipline,c.localite].filter(Boolean).join(' · '),'kc-meta'));
+ if(c.adresse)r.append(n('p','📍 '+c.adresse,'kc-meta'));
+ if(c.telephone)r.append(n('p','📞 '+c.telephone,'kc-meta'));
+ if(c.whatsapp)r.append(n('p','💬 WhatsApp : '+c.whatsapp,'kc-meta'));
+ if(c.presentation)r.append(n('p',c.presentation,'kc-texte'));
+ if(c.historique)r.append(n('h4','Historique'),n('p',c.historique,'kc-texte'));
+ if(c.activites)r.append(n('h4','Activités'),n('p',c.activites,'kc-texte'));
+ if(!c.presentation&&!c.historique&&!c.activites)r.append(n('p','Aucune présentation pour l’instant.','kc-meta'));
+ z.append(r,details('✏️ Modifier la page publique',fiche));
 }
 
 window.KokiClubSpace=Object.freeze({ouvrir,club});
