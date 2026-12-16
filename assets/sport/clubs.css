@@ -157,6 +157,4 @@ a.kc-carte { text-decoration: none; }
   .kc-onglets { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; overflow: visible; gap: 4px; padding: 4px; }
   .kc-onglets .sp-onglet { flex: none; min-width: 0; min-height: 52px; padding: 6px 4px !important; font-size: .75rem; line-height: 1.2; white-space: normal; text-align: center; }
   .kc-onglets .sp-onglet-icone { font-size: 1.0625rem; }
-  .kc-actions { display: grid; gap: 8px; }
-  .kc-actions a, .kc-actions button { width: 100%; justify-content: center; box-sizing: border-box; }
 }

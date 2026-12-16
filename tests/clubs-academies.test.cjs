@@ -182,8 +182,9 @@ test("académies : la carte de la liste est un vrai lien partageable", () => {
   assert.match(pub, /e\.metaKey\|\|e\.ctrlKey/);
 });
 
-test("académies : onglets et actions lisibles sur téléphone (grille de 3, boutons pleine largeur)", () => {
+test("académies : onglets lisibles sur téléphone (grille de 3) et actions en lignes comme l'aperçu validé", () => {
   const css = fs.readFileSync('assets/sport/clubs.css','utf8');
   assert.match(css, /@media \(max-width: 640px\)\s*\{[^}]*\.kc-onglets\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
-  assert.match(css, /\.kc-actions a, \.kc-actions button \{ width: 100%/);
+  assert.doesNotMatch(css, /\.kc-actions a, \.kc-actions button \{ width: 100%/);
+  assert.match(css, /\.kc-actions \{ display: flex; flex-wrap: wrap;/);
 });
