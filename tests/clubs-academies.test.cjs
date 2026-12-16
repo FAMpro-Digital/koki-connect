@@ -188,3 +188,12 @@ test("académies : onglets lisibles sur téléphone (grille de 3) et actions en 
   assert.doesNotMatch(css, /\.kc-actions a, \.kc-actions button \{ width: 100%/);
   assert.match(css, /\.kc-actions \{ display: flex; flex-wrap: wrap;/);
 });
+
+test("académies : jusqu'à trois couleurs (fond principal, deux accents)", () => {
+  const space = fs.readFileSync('assets/sport/club-space.js','utf8');
+  const pub = fs.readFileSync('assets/sport/clubs-public.js','utf8');
+  assert.match(space, /couleurs:\[couleur1,couleur2,couleur3\]/);
+  assert.match(space, /\['couleur3','Accent 2','color'/);
+  assert.match(pub, /function degrade\(couleurs\)/);
+  assert.match(pub, /80% 100%\)'/);
+});
