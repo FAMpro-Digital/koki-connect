@@ -101,7 +101,7 @@ test('académie : styles de la visionneuse limités au bouton de fermeture, fen�
 
 test('académie : couverture, « À la une », état vide et focus rendu après la visionneuse', () => {
   const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
-  assert.match(pub, /kc-couverture/);
+  assert.doesNotMatch(pub, /kc-couverture/);
   assert.match(pub, /À la une/);
   assert.match(pub, /Cette académie n’a pas encore publié de contenu/);
   assert.match(pub, /declencheur\.focus\(\)/);
@@ -115,10 +115,10 @@ test('académie : onglets de l’espace relié à leur panneau (ARIA)', () => {
   assert.match(s, /zone\.setAttribute\('aria-labelledby',t\.id\)/);
 });
 
-test('académie : l’en-tête affiche le logo de l’équipe en entier, sans recadrage', () => {
+test('académie : en-tête d’origine, logo à côté du nom (sans panneau blanc)', () => {
   const pub = fs.readFileSync('assets/sport/clubs-public.js', 'utf8');
-  assert.match(pub, /kc-hero-visuel/);
-  assert.match(fs.readFileSync('assets/sport/clubs.css', 'utf8'), /\.kc-hero-visuel img \{/);
+  assert.match(pub, /n\('div',undefined,'kc-hero-ligne'\)|kc-hero-ligne/);
+  assert.match(pub, /h\.append\(logo\(c,urls,'l'\),ht\)/);
 });
 
 test('entraînements : modification d’une séance par session_save (id + révision)', () => {

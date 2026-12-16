@@ -79,10 +79,9 @@ async function chargerPage(slug){
  box.replaceChildren(); // titre « 🎓 Académie » conservé : le renommer créerait une 2e étape d'historique
  // En-tête
  const hero=n('section',undefined,'sp-hero kc-hero');
- if(c.logo_path){const vis=n('div',undefined,'kc-hero-visuel');const img=n('img');img.alt='Logo de '+c.nom;img.loading='lazy';img.decoding='async';img.hidden=true;img.style.display='none';img.dataset.photoPath=c.logo_path;
-  const ouvrir=b('',()=>agrandirPhoto(img),'kc-photo-agrandir');ouvrir.setAttribute('aria-label','Afficher le logo en plein écran');ouvrir.append(img);vis.append(ouvrir);hero.append(vis);}
  const ht=n('div');
- ht.append(n('p',[c.type,c.discipline].join(' · ').toUpperCase(),'sp-hero-sur'),n('h3',c.nom,'sp-hero-titre'),n('p',['📍 '+(c.localite||'Koki'),c.adresse].filter(Boolean).join(' · '),'sp-hero-texte'));hero.append(ht);
+ ht.append(n('p',[c.type,c.discipline].join(' · ').toUpperCase(),'sp-hero-sur'),n('h3',c.nom,'sp-hero-titre'),n('p',['📍 '+(c.localite||'Koki'),c.adresse].filter(Boolean).join(' · '),'sp-hero-texte'));
+ const h=n('div',undefined,'kc-hero-ligne');h.append(logo(c,urls,'l'),ht);hero.append(h);
  const actions=n('div',undefined,'kc-actions');
  const suivre=b(c.je_suis?'✓ Abonné':'＋ Suivre',async()=>{suivre.disabled=true;try{if(!await api().session()){if(confirm('Connectez-vous pour suivre cette académie et recevoir ses actualités. Ouvrir la connexion ?'))KokiPortail.profil();return;}
    const r=await api().api(c.je_suis?'unfollow':'follow',{club_id:c.id});c.je_suis=r.suivi;c.abonnes+=r.suivi?1:-1;suivre.textContent=c.je_suis?'✓ Abonné':'＋ Suivre';compteur.textContent='👥 '+c.abonnes+' abonné'+(c.abonnes>1?'s':'');}
@@ -96,7 +95,6 @@ async function chargerPage(slug){
  hero.append(compteur,actions);box.append(hero);
 
  const section=(titre,...contenu)=>{const s=n('section',undefined,'kc-section');s.append(n('h3',titre,'sp-titre'),...contenu);box.append(s);return s;};
- const couverture=n('div',undefined,'kc-couverture');box.append(couverture);
  const une=section('À la une');
  if(c.presentation)section('Présentation',n('p',c.presentation,'kc-texte'));
  if(c.historique)section('Notre histoire',n('p',c.historique,'kc-texte'));
@@ -134,7 +132,7 @@ async function chargerPage(slug){
    if(p.texte)a.append(n('p',p.texte,'kc-texte'));const g2=n('div',undefined,'kc-galerie');p.medias.map(media).filter(Boolean).forEach(x=>g2.append(x));if(g2.childElementCount)a.append(g2);
    a.append(b('Signaler',()=>signaler('post',p.id),'kc-lien'));s.append(a);}}
  // Couverture de repli (académie sans logo) : première photo disponible. Avec un logo, l'en-tête en fait le visuel.
- if(!c.logo_path){const photo=[...c.galerie,...c.publications.flatMap(p=>p.medias)].find(m=>m.type==='photo'&&m.storage_path);if(photo)couverture.append(media(photo));else couverture.remove();}else couverture.remove();
+ 
  const gal=c.galerie.map(media).filter(Boolean);if(gal.length){const g2=n('div',undefined,'kc-galerie');gal.forEach(x=>g2.append(x));section('Galerie',g2);}
  const contenu=c.presentation||c.historique||c.activites||c.categories.length||c.encadrement.length||c.matchs.length||c.competitions.length||c.buteurs.length||c.seances.length||c.joueurs.length||c.publications.length||c.galerie.length;
  if(!contenu)box.append(n('p','Cette académie n’a pas encore publié de contenu. Revenez bientôt.','portail-note kc-vide'));
