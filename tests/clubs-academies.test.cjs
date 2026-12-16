@@ -181,3 +181,9 @@ test("académies : la carte de la liste est un vrai lien partageable", () => {
   assert.match(pub, /card\.href='\?academie='\+encodeURIComponent\(c\.slug\)/);
   assert.match(pub, /e\.metaKey\|\|e\.ctrlKey/);
 });
+
+test("académies : onglets et actions lisibles sur téléphone (grille de 3, boutons pleine largeur)", () => {
+  const css = fs.readFileSync('assets/sport/clubs.css','utf8');
+  assert.match(css, /@media \(max-width: 640px\)\s*\{[^}]*\.kc-onglets\s*\{[^}]*repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(css, /\.kc-actions a, \.kc-actions button \{ width: 100%/);
+});

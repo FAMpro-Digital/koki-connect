@@ -151,3 +151,12 @@
 .kc-texte, .kc-resume-long { text-wrap: pretty; max-width: 65ch; }
 /* Carte-lien (guide modern-web-guidance « card ») : un vrai lien, sans soulignement */
 a.kc-carte { text-decoration: none; }
+
+/* ───── Téléphone : onglets Académie en grille compacte, actions pleine largeur ───── */
+@media (max-width: 640px) {
+  .kc-onglets { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; overflow: visible; gap: 4px; padding: 4px; }
+  .kc-onglets .sp-onglet { flex: none; min-width: 0; min-height: 52px; padding: 6px 4px !important; font-size: .75rem; line-height: 1.2; white-space: normal; text-align: center; }
+  .kc-onglets .sp-onglet-icone { font-size: 1.0625rem; }
+  .kc-actions { display: grid; gap: 8px; }
+  .kc-actions a, .kc-actions button { width: 100%; justify-content: center; box-sizing: border-box; }
+}
