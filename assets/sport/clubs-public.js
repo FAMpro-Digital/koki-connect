@@ -34,15 +34,17 @@ function agrandirPhoto(img){
  document.body.append(dialog);afficher();dialog.showModal();close.focus();
 }
 // Vitrine de l'accueil : grand panneau aux couleurs du club, logo entier (sans recadrage) ou initiales.
+// Fond principal, puis un ou deux accents en bandes diagonales dans le coin.
+function degrade(couleurs){const [c1,c2,c3]=couleurs&&couleurs.length?couleurs:['#087a3d'];if(!c2)return c1;if(!c3)return 'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)';return 'linear-gradient(135deg,'+c1+' 0 58%,'+c2+' 58% 80%,'+c3+' 80% 100%)';}
 function vitrine(club,urls){
- const v=n('span',undefined,'kc-vitrine');const [c1,c2]=club.couleurs||['#087a3d'];v.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;
+ const v=n('span',undefined,'kc-vitrine');v.style.background=degrade(club.couleurs);
  if(!club.logo_path){v.append(n('span',K.initiales(club.nom),'kc-vitrine-initiales'));return v;}
  const u=urls.get(club.logo_path);const img=n('img');img.alt='Logo de '+club.nom;img.loading='lazy';img.decoding='async';img.dataset.photoPath=club.logo_path;img.hidden=!u;if(!u)img.style.display='none';if(u)img.src=u;
  v.append(img);return v;
 }
 function logo(club,urls,taille='m'){
  const l=n('span',undefined,'sp-logo sp-logo-'+taille);const u=club.logo_path&&urls.get(club.logo_path);
- const [c1,c2]=club.couleurs||['#087a3d'];l.style.background=c2?'linear-gradient(135deg,'+c1+' 0 55%,'+c2+' 55% 100%)':c1;
+ l.style.background=degrade(club.couleurs);
  const initials=n('span',K.initiales(club.nom));if(u)initials.hidden=true;l.append(initials);
  if(club.logo_path){const img=n('img');img.alt='';img.loading='lazy';img.decoding='async';img.hidden=!u;if(!u)img.style.display='none';img.dataset.photoPath=club.logo_path;if(u)img.src=u;img.addEventListener('load',()=>initials.remove());l.append(img);}
  return l;
