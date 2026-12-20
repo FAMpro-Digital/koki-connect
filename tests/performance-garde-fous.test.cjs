@@ -121,7 +121,7 @@ test('références de production : uniquement dans les listes de blocage et le s
 test('e2e : les sélecteurs utilisés existent dans index.html', () => {
   const html = lire('index.html');
   for (const id of ['vue-portail', 'vue-transport', 'vue-commerce']) assert.match(html, new RegExp('id="' + id + '"'), id);
-  for (const nom of ['accueil', 'transport', 'boutique', 'activite', 'profil']) assert.match(html, new RegExp('data-nav="' + nom + '"'), nom);
+  for (const nom of ['accueil', 'sport', 'boutique', 'activite', 'profil']) assert.match(html, new RegExp('data-nav="' + nom + '"'), nom);
   assert.match(html, /aria-label="Navigation principale"/);
   assert.match(html, /aria-label="Que recherchez-vous à Koki \?"/);
   assert.match(html, /class="raccourci"[^>]*data-recherche="Transport"|data-recherche="Transport"[^>]*class="raccourci"/);
