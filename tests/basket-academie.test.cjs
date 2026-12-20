@@ -17,3 +17,13 @@ test('chargement et séparation des écrans basket et football',()=>{
  assert.match(read('assets/business/runtime.mjs'),/rpc\('koki_basket'/);
  assert.match(read('assets/sport/clubs-public.js'),/basket\.standings/);
 });
+
+test('l’onglet Gestion appelle son écran pour les académies',()=>{
+ const source=read('assets/sport/club-space.js');
+ const match=source.match(/\(\{([^\n]+)\}\[onglet\]\)\(zone,c,recharger\)/);
+ assert.ok(match,'Table des écrans introuvable');
+ const calls=[];const context={tableau(){},joueurs(){},seances(){},matchs(){},publications(){},equipe(){},academie(){},gestionAcademie:(zone,c)=>calls.push(c.discipline)};
+ const render=vm.runInNewContext('({'+match[1]+'})',context);
+ for(const discipline of ['Football','Basket-ball']){assert.equal(typeof render.Gestion,'function');render.Gestion({}, {discipline});}
+ assert.deepEqual(calls,['Football','Basket-ball']);
+});
