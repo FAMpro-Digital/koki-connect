@@ -12,8 +12,30 @@ function panel(parent,title){const d=n('details',undefined,'kc-details');const b
 function message(box,s,error=false){let p=box.querySelector(':scope > .basket-message');if(!p){p=n('p',undefined,'basket-message');p.setAttribute('role','status');box.prepend(p);}p.textContent=s;p.dataset.type=error?'erreur':'ok';}
 function submit(form,label,fn){const btn=n('button',label,'sp-bouton');btn.type='submit';form.append(btn);form.onsubmit=async e=>{e.preventDefault();btn.disabled=true;try{await fn();}catch(err){message(form,err.message||'Enregistrement impossible.',true);}finally{btn.disabled=false;}};return btn;}
 function form(parent){const f=n('form',undefined,'kc-form');parent.append(f);return f;}
-function csv(name,rows){const escape=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
- const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(r=>r.map(escape).join(';')).join('\n')],{type:'text/csv;charset=utf-8'}));const a=n('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function nomCSV(c,kind){
+ const discipline=c.discipline==='Football'?'football':c.discipline==='Basket-ball'?'basket':'academie';
+ return discipline+'-'+kind+'.csv';
+}
+async function csv(name,rows){
+ const escape=v=>{let s=String(v??'');if(/^\s*[=+@-]/.test(s)||/^[\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(escape).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const ios=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(ios&&typeof File==='function'&&navigator.share&&navigator.canShare){
+  const file=new File([blob],name,{type:'text/csv'});
+  if(navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file]});return 'shared';}
+   catch(e){if(e.name==='AbortError')return 'cancelled';}
+  }
+ }
+ const url=URL.createObjectURL(blob);const link=n('a');link.href=url;link.download=name;
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+ return 'downloaded';
+}
+async function exporter(box,name,rows){
+ if(rows.length<2){message(box,'Aucune donnée à exporter pour le moment.');return;}
+ try{const result=await csv(name,rows);if(result==='downloaded')message(box,'Export CSV préparé.');}
+ catch(e){message(box,'Export impossible. Réessayez.',true);}
+}
 function gestion(parent,c,cats){
  const kinds=c.role==='responsable'?['finance','dues','inventory',...(c.discipline==='Basket-ball'?['availability']:[])]:['availability'];
  const names={finance:'Finances',dues:'Cotisations des joueurs',inventory:'Inventaire du matériel',availability:'Disponibilité des joueurs'};
@@ -33,16 +55,20 @@ function gestion(parent,c,cats){
      if(kind==='dues'){
       const due=rows.reduce((s,r)=>s+Number(r.data.amount),0),paid=rows.reduce((s,r)=>s+Number(r.data.paid),0);
       out.append(n('p','Dû : '+due+' FCFA · Versé : '+paid+' FCFA · Reste : '+(due-paid)+' FCFA'));
-      out.append(b('Exporter les cotisations CSV',()=>csv('cotisations.csv',[['Joueur','Mois','Dû','Versé','Échéance'],...rows.map(r=>[players.find(p=>p.id===r.player_id)?.nom||'',r.data.period,r.data.amount,r.data.paid,r.data.date])])));
+      out.append(b('Exporter les cotisations CSV',()=>exporter(out,nomCSV(c,'cotisations'),[['Joueur','Mois','Dû','Versé','Échéance'],...rows.map(r=>[([players.find(p=>p.id===r.player_id)?.prenom,players.find(p=>p.id===r.player_id)?.nom].filter(Boolean).join(' ')),r.data.period,r.data.amount,r.data.paid,r.data.date])])));
      }
      if(kind==='finance'){
-      const dues=await api().academyOps('list',{club_id:c.id,kind:'dues'});
+      const [dues,players]=await Promise.all([api().academyOps('list',{club_id:c.id,kind:'dues'}),api().api('players_list',{club_id:c.id,categorie_id:null}).catch(()=>[])]);
       const collected=dues.reduce((s,r)=>s+Number(r.data.paid),0);
       const paid=rows.filter(r=>r.data.status==='payé');const incoming=collected+paid.filter(r=>r.data.type!=='dépense').reduce((s,r)=>s+Number(r.data.amount),0);
       const outgoing=paid.filter(r=>r.data.type==='dépense').reduce((s,r)=>s+Number(r.data.amount),0);
       out.append(n('p','Entrées : '+incoming+' FCFA · Dépenses : '+outgoing+' FCFA · Solde : '+(incoming-outgoing)+' FCFA'));
       out.append(n('p','Dont cotisations versées : '+collected+' FCFA. Les cotisations sont incluses automatiquement dans le solde.','kc-meta'));
-      out.append(b('Exporter le registre CSV',()=>csv('basket-finances.csv',[['Libellé','Type','Montant','Date','Statut'],...rows.map(r=>[r.data.label,r.data.type,r.data.amount,r.data.date,r.data.status])])));
+      out.append(b('Exporter le registre CSV',()=>exporter(out,nomCSV(c,'finances'),[
+       ['Libellé','Type','Montant','Montant payé','Date ou échéance','Statut'],
+       ...rows.map(r=>[r.data.label,r.data.type,r.data.amount,r.data.status==='payé'?r.data.amount:0,r.data.date,r.data.status]),
+       ...dues.map(r=>{const p=players.find(p=>p.id===r.player_id);return ['Cotisation '+[p?.prenom,p?.nom,r.data.period].filter(Boolean).join(' '),'cotisation',r.data.amount,r.data.paid,r.data.date,r.data.paid>=r.data.amount?'payée':r.data.paid>0?'partielle':'impayée'];})
+      ])));
      }
      const editor=n('div');const add=b('Ajouter une fiche',()=>edit(null));out.append(add,editor);
      function edit(row){
@@ -80,5 +106,5 @@ function gestion(parent,c,cats){
   };
  }
 }
-window.KokiAcademyGestion={ouvrir:gestion};
+window.KokiAcademyGestion={ouvrir:gestion,csv,nomCSV};
 })();
