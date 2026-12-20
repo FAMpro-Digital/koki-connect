@@ -28,3 +28,28 @@ Important : `verify` n'apparaît dans la liste des contrôles qu'après une prem
 - Le site est statique ; `vercel.json` contient les en-têtes de sécurité et la liste `git.deploymentEnabled` des branches de travail dont l'aperçu automatique est désactivé.
 - Toute nouvelle branche doit être ajoutée à cette liste (valeur `false`) dans son premier commit, sinon Vercel crée un aperçu relié au Supabase de production.
 - À vérifier dans Vercel (non lisible par l'automatisation) : **Settings → Git → Production Branch** = `main`, et **Settings → Deployment Protection** pour les aperçus.
+
+## Versions de l'application (PWA) : comment ça marche
+
+Problème corrigé : sur connexion faible, d'anciennes versions s'affichaient (fichiers de plusieurs déploiements mélangés).
+
+- **Build** (`vercel.json` → `buildCommand: node scripts/build-pwa.cjs`) : calcule l'empreinte SHA-256 de tous les fichiers de l'application
+  (code, JSON de données, images légères ; jamais `backend.json`, `environment.json`, `business/config.json`) et l'incruste dans `sw.js`.
+  Chaque déploiement a donc un Service Worker différent. Il écrit aussi `pwa-version.json` (non versionné, jamais mis en cache).
+  Le build **échoue** si `index.html` référence un fichier absent ou si un module importé manque.
+- **Installation tout ou rien** (`sw.js`) : une version s'installe en entier (chaque fichier vérifié par empreinte) ou pas du tout ;
+  en cas d'échec ou de coupure, l'ancienne version reste en place. Un fichier d'une autre version est refusé.
+- **Service** : la version installée est servie depuis son cache, sans attendre le réseau (aucun mélange possible).
+- **Mise à jour** (`assets/portail/sw-register.js`) : contrôle au chargement, au retour en ligne et toutes les 5 minutes.
+  La nouvelle version s'applique **d'elle-même quand aucun champ n'est en cours de saisie** ; sinon un bandeau l'indique et
+  elle s'applique dès la saisie terminée (ou sur « Mettre à jour maintenant »). Rien n'est rechargé pendant une saisie.
+- **« Connexion faible »** : sonde réelle de `pwa-version.json` (délai de 4 s, seuil de 2,5 s), indépendante de `navigator.connection`
+  (absent sur iPhone et Firefox), plus les événements en ligne / hors ligne.
+- **Appareils avec l'ancien worker (v5)** : migration automatique au premier passage (aucune action de l'utilisateur).
+
+Tests : `node --test tests/*.test.cjs` (dont `build-pwa.test.cjs`, `service-worker.test.cjs`) et, en vrai navigateur,
+`npm run test:pwa` (connexion lente, coupure, mise à jour après déploiement, saisie en cours, déploiement incohérent, migration).
+En local avec Chrome déjà installé : `KOKI_CHROME_PATH=/chemin/vers/chrome npm run test:pwa`.
+
+À vérifier dans Vercel (non lisible par l'automatisation) : **Settings → Build & Development** ne doit pas imposer d'autre commande ou
+dossier de sortie que ceux de `vercel.json` (qui les remplace) ; les déploiements « test » ne doivent pas dépendre de `scripts/prepare-preview.mjs`.

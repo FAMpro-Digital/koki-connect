@@ -32,3 +32,7 @@ tests/load/reports/*.txt
 tests/e2e/node_modules/
 tests/e2e/playwright-report/
 tests/e2e/test-results/
+
+# Version de déploiement générée par scripts/build-pwa.cjs
+pwa-version.json
+tests/e2e/test-results-pwa/

@@ -33,7 +33,9 @@ function worker(dir, fetchFile) {
     async keys() { return [...stores.keys()]; },
     async delete(name) { return stores.delete(name); }
   };
+  const skips = [];
   const self = { location: { origin: 'https://koki.test' }, clients: { async claim() {} },
+    skipWaiting() { skips.push(true); return Promise.resolve(); },
     addEventListener(name, fn) { events[name] = fn; } };
   vm.runInNewContext(fs.readFileSync(path.join(dir, 'sw.js'), 'utf8'), {
     self, caches, crypto: webcrypto, URL, Response, Uint8Array, fetch: fetchFile
@@ -48,7 +50,8 @@ function worker(dir, fetchFile) {
     events.fetch({ request: { url, mode, method }, respondWith(p) { pending = p; } });
     return pending ? await pending : undefined;
   }
-  return { stores, lifecycle, request };
+  const message = data => events.message({ data });
+  return { stores, lifecycle, request, skips, message };
 }
 function localFetch(dir) {
   return async input => {
@@ -102,5 +105,36 @@ test('activation préserve les livres et supprime les anciennes copies', async (
     await sw.lifecycle('activate');
     assert.ok(sw.stores.has('koki-livres-v1'));
     assert.ok(!sw.stores.has('koki-shell-v5'));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('installation neuve : le worker attend la page (pas de skipWaiting automatique)', async () => {
+  const dir = fixture();
+  try {
+    const sw = worker(dir, localFetch(dir));
+    await sw.lifecycle('install');
+    assert.equal(sw.skips.length, 0);
+    sw.message({ type: 'autre' });
+    assert.equal(sw.skips.length, 0);
+    sw.message({ type: 'SKIP_WAITING' });
+    assert.equal(sw.skips.length, 1);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test('migration : un appareil qui a encore l’ancien worker prend la nouvelle version sans attendre', async () => {
+  const dir = fixture();
+  try {
+    const sw = worker(dir, localFetch(dir));
+    sw.stores.set('koki-runtime-v5', new Map());
+    await sw.lifecycle('install');
+    assert.equal(sw.skips.length, 1);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test('migration : si l’installation échoue, l’ancien worker n’est pas remplacé', async () => {
+  const dir = fixture();
+  try {
+    const sw = worker(dir, async () => { throw Error('connexion coupée'); });
+    sw.stores.set('koki-shell-v5', new Map());
+    await assert.rejects(sw.lifecycle('install'));
+    assert.equal(sw.skips.length, 0);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
