@@ -17,7 +17,7 @@ test.describe('Navigation principale', () => {
 
     await nav('sport').click();
     await expect(page.locator('#vue-portail')).toBeVisible();
-    await expect(page.locator('#vue-portail')).toBeHidden();
+    await expect(page.locator('#vue-transport')).toBeHidden();
 
     await nav('boutique').click();
     await expect(page.locator('#vue-commerce')).toBeVisible();
