@@ -1,0 +1,6 @@
+/* Bandeaux d'état : « Connexion faible » et « Nouvelle version prête ». Visibles seulement quand c'est utile. */
+.koki-connexion{position:fixed;top:0;left:0;right:0;z-index:10000;box-sizing:border-box;padding:calc(6px + env(safe-area-inset-top,0px)) 14px 6px;background:var(--koki-orange-clair,#fff1e2);color:var(--koki-orange-texte,#b25400);border-bottom:2px solid var(--koki-orange,#f28c28);font-size:13px;line-height:1.35;text-align:center;pointer-events:none}
+.koki-connexion-titre{font-weight:700}
+.koki-maj{position:fixed;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:10000;box-sizing:border-box;display:grid;gap:8px;padding:14px;background:#fff;color:var(--koki-vert,#0b5a3c);border:2px solid var(--koki-vert,#0b5a3c);border-radius:12px;box-shadow:0 4px 18px #0b3a2a33}
+.koki-maj-texte{margin:0;font-size:14px;line-height:1.4}
+.koki-maj-bouton{min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:var(--koki-vert-action,#087a3d);color:#fff;font:inherit;font-weight:700;cursor:pointer}

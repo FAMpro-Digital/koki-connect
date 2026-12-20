@@ -55,3 +55,5 @@ jobs:
           timeout 180 npx playwright install-deps chromium || echo "::warning::Paquets système non installés (miroirs Ubuntu injoignables) : poursuite avec ceux de l'image."
       - name: End-to-end tests
         run: npm run test:e2e
+      - name: PWA tests (slow connection, offline, update after deployment)
+        run: npm run test:pwa

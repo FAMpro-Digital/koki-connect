@@ -28,8 +28,20 @@ async function installRelease() {
     throw Error('Installation incomplète');
   }
 }
-self.addEventListener('install', e => e.waitUntil(installRelease()));
-// Do not skip waiting. Existing tabs finish using their own release before activation.
+// Migration unique : un appareil qui a encore l'ancien worker (caches koki-shell-/koki-runtime-, copies mélangées)
+// ne doit pas attendre la fermeture de toutes ses fenêtres. Une version déjà « release » attend, elle, la page.
+async function ancienWorkerPresent() {
+  return (await caches.keys()).some(k => /^koki-(shell|runtime)-/.test(k));
+}
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const migration = await ancienWorkerPresent();
+  await installRelease();
+  if (migration) await self.skipWaiting();
+})()));
+// Pas de skipWaiting automatique : la page choisit le bon moment (aucun formulaire en cours) et demande l'activation.
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const key of await caches.keys()) {
     if ((key.startsWith(PREFIX) && key !== CACHE) || /^koki-(shell|runtime)-/.test(key))

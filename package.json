@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test tests/*.test.cjs",
     "lint": "eslint .",
-    "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs"
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
+    "test:pwa": "playwright test --config tests/e2e/playwright.pwa.config.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.1",
