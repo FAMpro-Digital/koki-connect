@@ -30,5 +30,7 @@ test('tout fichier du site référencé par index.html existe', () => {
 test('vercel.json : aucune installation de dépendances au déploiement (les outils de développement ne sont jamais installés)', () => {
   const v = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
   assert.match(v.installCommand, /^echo /);
-  assert.equal(v.buildCommand, undefined, 'la commande de build éventuelle reste celle de Vercel (non modifiée ici)');
+  assert.equal(v.buildCommand, 'node scripts/build-pwa.cjs');
+  assert.equal(v.outputDirectory, '.');
+  assert.ok(fs.existsSync('scripts/build-pwa.cjs'));
 });

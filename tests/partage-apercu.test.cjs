@@ -32,5 +32,7 @@ test('vidéos : page dédiée et bouton d’accueil seulement s’il y a des vid
  const a=fs.readFileSync('assets/portail/app.js','utf8');
  assert.ok(a.includes("function avecVideo(){return actifs().filter(x=>x.video&&x.type!=='Publicités');}"));assert.ok(a.includes('z.hidden=!nb;'));assert.ok(a.includes('window.KokiPortail={ouvrir,detail,videos,'));
  assert.ok(fs.readFileSync('index.html','utf8').includes('id="accueil-videos"'));
- assert.ok(fs.readFileSync('sw.js','utf8').includes("Response.redirect('/?publication='+m[1],302)"));
+ const sw=fs.readFileSync('sw.js','utf8');
+ assert.ok(sw.includes("type === 'p' ? 'publication' : 'fiche'"));
+ assert.ok(sw.includes('Response.redirect(new URL('));
 });
