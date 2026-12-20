@@ -10,6 +10,9 @@ test('calcul des points de la feuille de match',()=>{
 });
 test('chargement et séparation des écrans basket et football',()=>{
  assert.match(read('index.html'),/assets\/sport\/basket-academie\.js/);
+ assert.match(read('index.html'),/assets\/sport\/academy-gestion\.js/);
+ assert.match(read('assets/sport/club-space.js'),/\['Football','Basket-ball'\]/);
+ assert.match(read('assets/sport/academy-gestion.js'),/dues:'Cotisations des joueurs'/);
  assert.match(read('assets/sport/club-space.js'),/c\.discipline==='Basket-ball'.*Table de marque/);
  assert.match(read('assets/business/runtime.mjs'),/rpc\('koki_basket'/);
  assert.match(read('assets/sport/clubs-public.js'),/basket\.standings/);
