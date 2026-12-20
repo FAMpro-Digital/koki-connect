@@ -73,7 +73,7 @@ async function club(id,onglet='Tableau'){
  const h=n('section',undefined,'kc-bandeau');h.append(n('strong',c.nom),n('span',K.ROLES[c.role]+' · '+c.statut,'kc-meta'),n('p',K.STATUT_EXPLIQUE[c.statut]+(c.motif?' Motif : '+c.motif:''),'kc-meta'));
  h.dataset.statut=c.statut;box.append(h);
  const tabs=n('div',undefined,'sp-onglets kc-onglets');tabs.setAttribute('role','tablist');const zone=n('div',undefined,'kc-zone');zone.id='kc-zone';zone.setAttribute('role','tabpanel');
- const liste=ONGLETS[c.role]||['Tableau'];const recharger=o=>club(id,o||onglet);
+ const liste=[...(ONGLETS[c.role]||['Tableau']),...(c.discipline==='Basket-ball'&&c.role!=='communication'?['Gestion basket']:[])];const recharger=o=>club(id,o||onglet);
  for(const o of liste){const t=b(o,()=>allerOnglet(o),'sp-onglet');t.setAttribute('role','tab');t.id='kc-tab-'+tabs.children.length;t.setAttribute('aria-controls','kc-zone');tabs.append(t);}
  // Flèches gauche/droite, Début/Fin : déplacement et sélection, comme un onglet ARIA (un seul onglet dans la tabulation).
  tabs.addEventListener('keydown',e=>{const ts=[...tabs.children];const i=ts.indexOf(document.activeElement);if(i<0)return;
@@ -92,6 +92,7 @@ async function club(id,onglet='Tableau'){
 const categoriesPermises=c=>c.categories.filter(k=>k.statut==='active'&&(c.role==='responsable'||c.categories_entraineur.includes(k.id)));
 const optCategories=c=>categoriesPermises(c).map(k=>[k.id,k.nom]);
 
+function gestionBasket(z,c){window.KokiBasket.saison(z,c,optCategories(c));window.KokiBasket.gestion(z,c,optCategories(c));}
 function tableau(z,c,recharger){
  const s=n('div',undefined,'kc-compteurs');for(const [l,v] of [['Joueurs actifs',c.compteurs.joueurs],['Abonnés',c.compteurs.abonnes],['Publications',c.compteurs.publications]]){const d=n('div',undefined,'kc-compteur');d.append(n('strong',String(v)),n('span',l));s.append(d);}z.append(s);
  if(c.role==='entraineur'&&!c.categories_entraineur.length)z.append(n('p','Aucune catégorie ne vous est encore confiée : demandez au responsable de vous en attribuer une.','portail-note'));
@@ -111,7 +112,7 @@ async function joueurs(z,c,recharger){
  const cats=optCategories(c);if(!cats.length){z.append(n('p',c.role==='responsable'?'Créez d’abord une catégorie (onglet Équipe).':'Aucune catégorie ne vous est confiée.','portail-note'));return;}
  const filtre=n('select');filtre.append(Object.assign(n('option','Toutes mes catégories'),{value:''}));for(const [v,t] of cats)filtre.append(Object.assign(n('option',t),{value:v}));
  const l=n('div',undefined,'kc-lignes');z.append(n('p','Fiches privées : visibles uniquement par le responsable et les entraîneurs de la catégorie.','kc-meta'),filtre,l);
- gardiensCharger(z,c,cats).then(parCat=>z.append(gardiensPanneau(z,c,cats,parCat)));
+ if(c.discipline!=='Basket-ball')gardiensCharger(z,c,cats).then(parCat=>z.append(gardiensPanneau(z,c,cats,parCat)));
  async function charger(){l.replaceChildren(n('p','Chargement…','kc-meta'));const xs=await agir(z,null,()=>api().api('players_list',{club_id:c.id,categorie_id:filtre.value||null}));if(!xs)return;const urls=await api().urls(xs.map(x=>x.photo_path)).catch(()=>new Map());l.replaceChildren();
   if(!xs.length)l.append(n('p','Aucun joueur.','kc-meta'));
   for(const p of xs){const r=b('',()=>fiche(z,c,p.id,recharger),'kc-ligne-bouton kc-ligne-joueur');const cat=c.categories.find(k=>k.id===p.categorie_id);const cs=p.consentement||{};
@@ -203,7 +204,7 @@ async function presences(host,c,s){
 async function matchs(z,c,recharger){
  const cats=optCategories(c);if(!cats.length){z.append(n('p','Aucune catégorie disponible.','portail-note'));return;}
  // Gardiens titulaires : une lecture par catégorie accessible (staff seulement).
- const gardiensParCat=await gardiensCharger(z,c,cats);
+ const gardiensParCat=c.discipline==='Basket-ball'?new Map():await gardiensCharger(z,c,cats);
  const comps=c.competitions.filter(x=>x.statut!=='archivée'&&(c.role==='responsable'||c.categories_entraineur.includes(x.categorie_id)));
  const cf=formulaire(null,[['categorie_id','Catégorie','select',{options:cats}],['competition_id','Compétition','select',{options:[['','Hors compétition (amical…)'],...comps.map(x=>[x.id,x.nom])]}],
   ['home_team_id','Équipe à domicile','select',{options:[['','—']]}],['away_team_id','Équipe à l’extérieur','select',{options:[['','—']]}],
@@ -221,13 +222,14 @@ async function matchs(z,c,recharger){
  z.append(details('🏆 Compétitions ('+comps.length+')',(()=>{const d=n('div');d.append(cpf);for(const x of comps){const a=n('article',undefined,'kc-carte-ligne');
    a.append(n('strong',x.nom+(x.saison?' · '+x.saison:'')),n('span','Équipes : '+x.equipes.map(e=>e.nom).join(', '),'kc-meta'));
    const tf=formulaire(null,[['nom','Ajouter une équipe engagée','text',{requis:true,max:80}]],async(v,bt)=>{if(await agir(z,bt,()=>api().api('team_add',{competition_id:x.id,nom:v.nom}),'Équipe ajoutée.'))recharger('Matchs');},'Ajouter');
-   const cl=b('Voir le classement',async e=>{const r=await agir(z,e.target,()=>api().api('standings',{competition_id:x.id}));if(!r)return;const p=n('pre',r.map((l,i)=>(i+1)+'. '+l.equipe+' — '+l.points+' pts ('+l.joues+' j., '+(l.diff>0?'+':'')+l.diff+')').join('\n'),'kc-pre');a.append(p);},'kc-lien');
-   a.append(tf,cl);d.append(a);}return d;})()));
+   const cl=b('Voir le classement',async e=>{const r=await agir(z,e.target,()=>c.discipline==='Basket-ball'?api().basket('standings',{competition_id:x.id}):api().api('standings',{competition_id:x.id}));if(!r)return;const p=n('pre',r.map((l,i)=>(i+1)+'. '+l.equipe+' — '+l.points+' pts ('+l.joues+' j., '+(l.diff>0?'+':'')+l.diff+')').join('\n'),'kc-pre');a.append(p);},'kc-lien');
+   a.append(tf,cl);if(c.discipline==='Basket-ball')window.KokiBasket.regles(a,x);d.append(a);}return d;})()));
  const titulaires=new Map();for(const [,r] of gardiensParCat){if(!r)continue;const noms=new Map(r.stats.map(x=>[x.player_id,x.nom]));
   for(const t of r.titulaires)titulaires.set(t.match_id,{player_id:t.player_id,nom:noms.get(t.player_id)||'Gardien',arrets:t.arrets,buts_encaisses:t.buts_encaisses});}
  const l=n('div',undefined,'kc-lignes');z.append(n('h4','Matchs'),l);if(!c.matchs.length)l.append(n('p','Aucun match.','kc-meta'));
  for(const m of c.matchs){const peut=c.role==='responsable'||c.categories_entraineur.includes(m.categorie_id);const a=n('article',undefined,'kc-carte-ligne');
   a.append(n('strong',m.domicile+' '+K.scoreTexte(m)+' '+m.exterieur),n('span',[jour(m.date_match)+' '+heure(m.date_match),m.categorie,m.competition,m.statut].filter(Boolean).join(' · '),'kc-meta'));
+  if(c.discipline==='Basket-ball'){if(peut){const zone=n('div');const d=details('🏀 Table de marque et statistiques',zone);d.addEventListener('toggle',()=>{if(d.open&&!zone.childElementCount)window.KokiBasket.monter(zone,c,m,()=>recharger('Matchs'));});a.append(d);}l.append(a);continue;}
   if(peut){const sf=formulaire(null,[['statut','Statut','select',{options:K.STATUTS_MATCH.map(x=>[x,x]),valeur:m.statut}],['score_domicile','Score '+m.domicile,'number',{min:0,valeur:m.score_domicile}],['score_exterieur','Score '+m.exterieur,'number',{min:0,valeur:m.score_exterieur}]],async(v,bt)=>{
     if((v.statut==='Terminé'||v.statut==='En direct')&&(v.score_domicile===null||v.score_exterieur===null)){statut(z,'Indiquez les deux scores.','erreur');return;}
     if(await agir(z,bt,()=>api().api('match_save',{id:m.id,revision:m.revision,categorie_id:m.categorie_id,competition_id:m.competition_id,home_team_id:m.home_team_id,away_team_id:m.away_team_id,
@@ -379,3 +381,4 @@ function resumeAcademie(z,c,fiche){
 
 window.KokiClubSpace=Object.freeze({ouvrir,club});
 })();
+
