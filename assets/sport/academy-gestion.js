@@ -17,8 +17,8 @@ function nomCSV(c,kind){
  return discipline+'-'+kind+'.csv';
 }
 async function csv(name,rows){
- const escape=v=>{let s=String(v??'');if(/^\\s*[=+@\\-]/.test(s)||/^[\\t\\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
- const blob=new Blob(['\\uFEFF'+rows.map(r=>r.map(escape).join(';')).join('\\r\\n')],{type:'text/csv;charset=utf-8'});
+ const escape=v=>{let s=String(v??'');if(/^\s*[=+@-]/.test(s)||/^[\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+ const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(escape).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  if(ios&&typeof File==='function'&&navigator.share&&navigator.canShare){
   const file=new File([blob],name,{type:'text/csv'});
