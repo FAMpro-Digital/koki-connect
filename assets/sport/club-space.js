@@ -73,7 +73,7 @@ async function club(id,onglet='Tableau'){
  const h=n('section',undefined,'kc-bandeau');h.append(n('strong',c.nom),n('span',K.ROLES[c.role]+' · '+c.statut,'kc-meta'),n('p',K.STATUT_EXPLIQUE[c.statut]+(c.motif?' Motif : '+c.motif:''),'kc-meta'));
  h.dataset.statut=c.statut;box.append(h);
  const tabs=n('div',undefined,'sp-onglets kc-onglets');tabs.setAttribute('role','tablist');const zone=n('div',undefined,'kc-zone');zone.id='kc-zone';zone.setAttribute('role','tabpanel');
- const liste=[...(ONGLETS[c.role]||['Tableau']),...(c.discipline==='Basket-ball'&&c.role!=='communication'?['Gestion basket']:[])];const recharger=o=>club(id,o||onglet);
+ const liste=[...(ONGLETS[c.role]||['Tableau']),...(['Football','Basket-ball'].includes(c.discipline)&&(c.role==='responsable'||(c.discipline==='Basket-ball'&&c.role==='entraineur'))?['Gestion']:[])];const recharger=o=>club(id,o||onglet);
  for(const o of liste){const t=b(o,()=>allerOnglet(o),'sp-onglet');t.setAttribute('role','tab');t.id='kc-tab-'+tabs.children.length;t.setAttribute('aria-controls','kc-zone');tabs.append(t);}
  // Flèches gauche/droite, Début/Fin : déplacement et sélection, comme un onglet ARIA (un seul onglet dans la tabulation).
  tabs.addEventListener('keydown',e=>{const ts=[...tabs.children];const i=ts.indexOf(document.activeElement);if(i<0)return;
@@ -92,7 +92,7 @@ async function club(id,onglet='Tableau'){
 const categoriesPermises=c=>c.categories.filter(k=>k.statut==='active'&&(c.role==='responsable'||c.categories_entraineur.includes(k.id)));
 const optCategories=c=>categoriesPermises(c).map(k=>[k.id,k.nom]);
 
-function gestionBasket(z,c){window.KokiBasket.saison(z,c,optCategories(c));window.KokiBasket.gestion(z,c,optCategories(c));}
+function gestionAcademie(z,c){if(c.discipline==='Basket-ball')window.KokiBasket.saison(z,c,optCategories(c));window.KokiAcademyGestion.ouvrir(z,c,optCategories(c));}
 function tableau(z,c,recharger){
  const s=n('div',undefined,'kc-compteurs');for(const [l,v] of [['Joueurs actifs',c.compteurs.joueurs],['Abonnés',c.compteurs.abonnes],['Publications',c.compteurs.publications]]){const d=n('div',undefined,'kc-compteur');d.append(n('strong',String(v)),n('span',l));s.append(d);}z.append(s);
  if(c.role==='entraineur'&&!c.categories_entraineur.length)z.append(n('p','Aucune catégorie ne vous est encore confiée : demandez au responsable de vous en attribuer une.','portail-note'));
