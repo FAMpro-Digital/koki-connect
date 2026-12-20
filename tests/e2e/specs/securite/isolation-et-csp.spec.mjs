@@ -10,7 +10,7 @@ test.describe('Isolation et en-têtes de sécurité', () => {
       (/report.?only/i.test(m.text()) ? constats : violations).push(m.text());
     });
     await page.goto('/index.html');
-    for (const nom of ['transport', 'boutique', 'accueil']) {
+    for (const nom of ['sport', 'boutique', 'accueil']) {
       await page.locator('nav[aria-label="Navigation principale"] button[data-nav="' + nom + '"]').click();
     }
     for (const c of new Set(constats)) test.info().annotations.push({ type: 'CSP report-only', description: c.slice(0, 300) });

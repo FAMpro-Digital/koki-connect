@@ -42,3 +42,14 @@ test('fluidité : plus aucun sélecteur [onclick] ; la règle ne vise que les bo
   assert.match(css, /\.section > button\[data-clic="fermerOpportunites\(\)"\]/);
   assert.match(index, /<button type="button" data-nav="accueil" data-clic="fermerOpportunites\(\)">/, 'le bouton Accueil du bas reste hors .section');
 });
+
+test('barre du bas : Sport ouvre le portail sportif, Transport reste accessible',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ const nav=fs.readFileSync('assets/portail/navigation.js','utf8');
+ const barre=html.match(/<nav aria-label="Navigation principale">[^]*?<\/nav>/)[0];
+ assert.deepEqual([...barre.matchAll(/data-nav="([^"]+)"/g)].map(m=>m[1]),['accueil','sport','boutique','activite','profil']);
+ assert.match(barre,/data-nav="sport" data-clic="KokiPortail\.liste\(Sports &amp; ASC\)"/);
+ assert.ok(html.includes('data-rubrique="Transport" data-clic="afficherTransport()"'));
+ assert.ok(nav.includes("t === '⚽ Sport' ? 'sport'"));
+ assert.match(nav,/ORDRE_ONGLETS = \['accueil', 'sport', 'boutique', 'activite', 'profil'\]/);
+});

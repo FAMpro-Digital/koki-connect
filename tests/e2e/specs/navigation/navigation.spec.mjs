@@ -8,20 +8,20 @@ test.describe('Navigation principale', () => {
     await expect(page.locator('#vue-portail')).toBeHidden();
     const boutons = page.locator('nav[aria-label="Navigation principale"] button[data-nav]');
     await expect(boutons).toHaveCount(5);
-    await expect(boutons).toHaveText([/Accueil/, /Transport/, /Commerces/, /Activité/, /Profil/]);
+    await expect(boutons).toHaveText([/Accueil/, /Sport/, /Commerces/, /Activité/, /Profil/]);
   });
 
-  test('passage Accueil → Transport → Boutique → Accueil', async ({ page }) => {
+  test('passage Accueil → Sport → Boutique → Accueil', async ({ page }) => {
     await page.goto('/index.html');
     const nav = (nom) => page.locator('nav[aria-label="Navigation principale"] button[data-nav="' + nom + '"]');
 
-    await nav('transport').click();
-    await expect(page.locator('#vue-transport')).toBeVisible();
-    await expect(page.locator('#vue-portail')).toBeHidden();
+    await nav('sport').click();
+    await expect(page.locator('#vue-portail')).toBeVisible();
+    await expect(page.locator('#vue-transport')).toBeHidden();
 
     await nav('boutique').click();
     await expect(page.locator('#vue-commerce')).toBeVisible();
-    await expect(page.locator('#vue-transport')).toBeHidden();
+    await expect(page.locator('#vue-portail')).toBeHidden();
 
     await nav('accueil').click();
     await expect(page.locator('#tableau-de-bord')).toBeVisible();

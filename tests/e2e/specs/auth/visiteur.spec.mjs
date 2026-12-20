@@ -5,7 +5,7 @@ test.describe('Visiteur non connecté', () => {
     await page.goto('/index.html');
     await expect(page.locator('#tableau-de-bord')).toBeVisible();
     await expect(page.locator('#vue-portail')).toBeHidden();
-    for (const nom of ['transport', 'boutique', 'accueil']) {
+    for (const nom of ['sport', 'boutique', 'accueil']) {
       await page.locator('nav[aria-label="Navigation principale"] button[data-nav="' + nom + '"]').click();
     }
     const cles = await page.evaluate(() => Object.keys(localStorage));

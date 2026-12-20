@@ -15,7 +15,7 @@ test('aucune violation CSP (styles compris) en parcourant toutes les rubriques',
     await page.locator('button.raccourci[data-recherche="' + nom + '"]').click();
     await page.waitForTimeout(300);
   }
-  for (const nom of ['transport', 'boutique', 'activite', 'profil', 'accueil']) {
+  for (const nom of ['sport', 'boutique', 'activite', 'profil', 'accueil']) {
     await page.locator('nav[aria-label="Navigation principale"] button[data-nav="' + nom + '"]').click();
     await page.waitForTimeout(300);
   }
