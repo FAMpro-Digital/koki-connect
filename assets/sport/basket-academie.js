@@ -67,59 +67,6 @@ async function saison(parent,c,cats){const {d,box}=panel(parent,'Statistiques de
  async function refresh(){out.replaceChildren(n('p','Chargement…'));try{const rows=await api().basket('season',{club_id:c.id,categorie_id:select.value});out.replaceChildren();if(!rows.length)out.append(n('p','Aucune statistique de match terminé.'));for(const r of rows)out.append(n('p',r.nom+' · '+r.matchs+' matchs · '+r.points+' pts · '+r.rebonds+' rebonds · '+r.passes+' passes · '+r.interceptions+' interceptions · '+r.contres+' contres · '+r.pertes+' pertes · '+r.fautes+' fautes'));}catch(e){out.replaceChildren(n('p',e.message));}}
  select.onchange=refresh;refresh();};}
 
-function gestion(parent,c,cats){
- const kinds=c.role==='responsable'?['finance','inventory','availability']:['availability'];
- const names={finance:'Finances et cotisations',inventory:'Inventaire du matériel',availability:'Disponibilité des joueurs'};
- for(const kind of kinds){
-  const {d,box}=panel(parent,names[kind]);let started=false;
-  d.ontoggle=()=>{if(!d.open||started)return;started=true;
-   let cat=cats[0]?.[0]||'',players=[];const scope=n('div');box.append(scope);
-   const selector=kind==='availability'?field(scope,'Catégorie',cat,'select',{options:cats}):null;
-   const out=n('div');box.append(out);
-   async function refresh(){
-    if(selector)cat=selector.value;
-    out.replaceChildren(n('p','Chargement…'));
-    if(kind==='availability'&&!cat){out.replaceChildren(n('p','Aucune catégorie attribuée.'));return;}
-    const base={club_id:c.id,kind,...(kind==='availability'?{categorie_id:cat}:{})};
-    try{
-     const [rows,ps]=await Promise.all([api().basketOps('list',base),kind==='availability'?api().api('players_list',{club_id:c.id,categorie_id:cat}):Promise.resolve([])]);players=ps;out.replaceChildren();
-     if(kind==='finance'){
-      const paid=rows.filter(r=>r.data.status==='payé');const incoming=paid.filter(r=>r.data.type!=='dépense').reduce((s,r)=>s+Number(r.data.amount),0);
-      const outgoing=paid.filter(r=>r.data.type==='dépense').reduce((s,r)=>s+Number(r.data.amount),0);
-      out.append(n('p','Entrées : '+incoming+' FCFA · Dépenses : '+outgoing+' FCFA · Solde : '+(incoming-outgoing)+' FCFA'));
-      out.append(b('Exporter le registre CSV',()=>csv('basket-finances.csv',[['Libellé','Type','Montant','Date','Statut'],...rows.map(r=>[r.data.label,r.data.type,r.data.amount,r.data.date,r.data.status])])));
-     }
-     const editor=n('div');const add=b('Ajouter une fiche',()=>edit(null));out.append(add,editor);
-     function edit(row){
-      editor.replaceChildren();const f=form(editor),v=row?.data||{},fields={};
-      if(kind==='availability')fields.player=field(f,'Joueur',row?.player_id||'','select',{options:[['','Choisir'],...players.map(p=>[p.id,p.prenom+' '+p.nom])]});
-      else fields.label=field(f,'Libellé',v.label||'','text',{maxLength:120});
-      if(kind==='finance'){
-       fields.type=field(f,'Type',v.type||'recette','select',{options:['recette','dépense','cotisation'].map(x=>[x,x])});
-       fields.amount=field(f,'Montant (FCFA)',v.amount??0,'number',{max:999999999});
-       fields.status=field(f,'Statut',v.status||'prévu','select',{options:['prévu','payé'].map(x=>[x,x])});
-      }else if(kind==='inventory'){
-       fields.quantity=field(f,'Quantité',v.quantity??0,'number',{max:999999});
-       fields.condition=field(f,'État',v.condition||'bon','select',{options:['neuf','bon','usé','à réparer','hors service'].map(x=>[x,x])});
-      }else fields.status=field(f,'Disponibilité',v.status||'à confirmer','select',{options:['disponible','indisponible','à confirmer'].map(x=>[x,x])});
-      fields.date=field(f,'Date',v.date||new Date().toISOString().slice(0,10),'date');
-      if(kind==='availability')fields.fin=field(f,'Fin (facultative)',v.fin||'','date');
-      submit(f,'Enregistrer',async()=>{
-       const data=Object.fromEntries(Object.entries(fields).filter(([k])=>k!=='player').map(([k,e])=>[k,['amount','quantity'].includes(k)?Number(e.value):e.value]));
-       if(kind==='availability'&&!fields.player.value)throw Error('Choisissez un joueur.');
-       await api().basketOps('save',{...base,...(row?{id:row.id,revision:row.revision}:{}),...(kind==='availability'?{player_id:fields.player.value}:{}),data});await refresh();
-      });f.append(b('Fermer',()=>editor.replaceChildren()));
-     }
-     for(const row of rows){const r=row.data;const name=kind==='availability'?(players.find(p=>p.id===row.player_id)?.prenom||'')+' '+(players.find(p=>p.id===row.player_id)?.nom||''):r.label;
-      const line=n('p',[name,r.type,r.amount!=null?r.amount+' FCFA':'',r.quantity!=null?'Qté '+r.quantity:'',r.condition,r.status,r.date,r.fin].filter(Boolean).join(' · '));
-      line.append(' ',b('Modifier',()=>edit(row)),b('Supprimer',async()=>{if(!confirm('Supprimer cette fiche ?'))return;try{await api().basketOps('delete',{...base,id:row.id,revision:row.revision});await refresh();}catch(e){message(out,e.message,true);}}));out.append(line);
-     }
-    }catch(e){out.replaceChildren();message(out,e.message,true);out.append(b('Réessayer',refresh));}
-   }
-   if(selector)selector.onchange=refresh;refresh();
-  };
- }
-}
-window.KokiBasket={monter,regles,saison,gestion,points};
+window.KokiBasket={monter,regles,saison,points};
 
 })();
