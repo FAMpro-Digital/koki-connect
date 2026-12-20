@@ -35,3 +35,18 @@ test('espacement et fiches de gestion sur mobile',()=>{
  assert.match(ui,/kc-gestion-fiche/);
  assert.match(read('assets/sport/club-space.js'),/classList\.add\('kc-gestion'\)/);
 });
+
+test('export football partagé sur iPhone avec encodage CSV',async()=>{
+ let shared;
+ const window={KokiClubsDom:{}};
+ const navigator={userAgent:'iPhone',canShare:()=>true,share:async data=>{shared=data.files[0];}};
+ vm.runInNewContext(read('assets/sport/academy-gestion.js'),{window,navigator,File,Blob});
+ const gestion=window.KokiAcademyGestion;
+ assert.equal(gestion.nomCSV({discipline:'Football'},'finances'),'football-finances.csv');
+ assert.equal(gestion.nomCSV({discipline:'Basket-ball'},'finances'),'basket-finances.csv');
+ assert.equal(await gestion.csv('football-finances.csv',[['Libellé','Montant'],['=1+1',5000]]),'shared');
+ assert.equal(shared.name,'football-finances.csv');
+ const bytes=new Uint8Array(await shared.arrayBuffer());
+ assert.deepEqual([...bytes.slice(0,3)],[239,187,191]);
+ assert.equal(await shared.text(),'"Libellé";"Montant"\r\n"\'=1+1";"5000"');
+});
