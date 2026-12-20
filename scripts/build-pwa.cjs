@@ -1,7 +1,7 @@
 'use strict';
 // Vercel runs this after checkout. Embed hashes so each deployment has a distinct worker.
 const process = require('node:process');
-const { console } = require('node:console');
+const { log } = require('node:console');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -31,4 +31,4 @@ const version = hash(JSON.stringify(manifest) + worker);
 const marker = '/* BUILD_MANIFEST */ null';
 if (!worker.includes(marker)) throw Error('Marqueur de compilation absent');
 fs.writeFileSync(workerPath, worker.replace(marker, JSON.stringify({ version, files: manifest })));
-console.log('PWA compilée : ' + version.slice(0, 12) + ', ' + Object.keys(manifest).length + ' fichiers');
+log('PWA compilée : ' + version.slice(0, 12) + ', ' + Object.keys(manifest).length + ' fichiers');
