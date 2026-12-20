@@ -131,6 +131,7 @@ async function chargerPage(slug){
   const t=n('table',undefined,'kc-classement');const th=n('thead'),trh=n('tr');for(const x of ['#','Équipe','J','G','N','P','Diff.','Pts'])trh.append(n('th',x));th.append(trh);t.append(th);const tb=n('tbody');
   co.classement.forEach((r,i)=>{const tr=n('tr');if(r.moi)tr.className='kc-moi';for(const v of [i+1,r.equipe,r.joues,r.gagnes,r.nuls,r.perdus,(r.diff>0?'+':'')+r.diff,r.points])tr.append(n('td',String(v)));tb.append(tr);});
   t.append(tb);const w=n('div',undefined,'kc-tableau');w.append(t);section('🏆 '+co.nom+(co.categorie?' · '+co.categorie:''),w);}
+ if(basket?.leaders?.length){const ol=n('ol',undefined,'kc-buteurs');for(const x of basket.leaders)ol.append(n('li',x.nom+' · '+x.points+' pts · '+x.rebonds+' rebonds · '+x.passes+' passes · '+x.matchs+' matchs'));section('Meilleurs marqueurs',ol);}
  if(c.discipline!=='Basket-ball'&&c.buteurs.length){const ol=n('ol',undefined,'kc-buteurs');for(const x of c.buteurs)ol.append(n('li',x.nom+' — '+x.buts+' but'+(x.buts>1?'s':'')));section('⚽ Meilleurs buteurs',ol);}
  if(c.seances.length){const l=n('ul',undefined,'kc-seances');for(const s of c.seances)l.append(n('li',jour(s.debut)+' '+heure(s.debut)+'–'+heure(s.fin)+' · '+s.categorie+(s.lieu?' · '+s.lieu:'')+(s.statut==='annulée'?' · ANNULÉE':'')));section('Entraînements à venir',l);}
  if(c.joueurs.length){const l=n('div',undefined,'kc-personnes');for(const j of c.joueurs){const p=n('div',undefined,'kc-personne');const u=j.photo_path&&urls.get(j.photo_path);
