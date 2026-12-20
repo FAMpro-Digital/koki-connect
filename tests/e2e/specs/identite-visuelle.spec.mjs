@@ -5,9 +5,9 @@ test.describe('Identité visuelle', () => {
   test('barre du bas : icônes dessinées masquées, noms lisibles, onglet actif marqué', async ({ page }) => {
     await page.goto('/index.html');
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
-    for (const nom of ['Accueil', 'Transport', 'Commerces', 'Activité', 'Profil']) await expect(nav.getByRole('button', { name: nom, exact: true })).toBeVisible();
+    for (const nom of ['Accueil', 'Sport', 'Commerces', 'Activité', 'Profil']) await expect(nav.getByRole('button', { name: nom, exact: true })).toBeVisible();
     expect(await nav.locator('button > span[aria-hidden="true"] > svg').count()).toBe(5);
-    await nav.getByRole('button', { name: 'Transport', exact: true }).click();
+    await nav.getByRole('button', { name: 'Sport', exact: true }).click();
     const actif = nav.locator('button[aria-current="page"] > span');
     await expect(actif).toHaveCSS('background-color', 'rgb(227, 241, 233)');
   });
@@ -15,7 +15,7 @@ test.describe('Identité visuelle', () => {
   test('focus clavier visible sur la barre du bas', async ({ page }, info) => {
     test.skip(info.project.name === 'mobile', 'navigation clavier testée sur bureau');
     await page.goto('/index.html');
-    const bouton = page.locator('nav[aria-label="Navigation principale"] button[data-nav="transport"]');
+    const bouton = page.locator('nav[aria-label="Navigation principale"] button[data-nav="sport"]');
     await bouton.focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
