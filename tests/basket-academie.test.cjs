@@ -27,3 +27,11 @@ test('l’onglet Gestion appelle son écran pour les académies',()=>{
  for(const discipline of ['Football','Basket-ball']){assert.equal(typeof render.Gestion,'function');render.Gestion({}, {discipline});}
  assert.deepEqual(calls,['Football','Basket-ball']);
 });
+
+test('espacement et fiches de gestion sur mobile',()=>{
+ const css=read('assets/sport/clubs.css'),ui=read('assets/sport/academy-gestion.js');
+ assert.match(css,/\.kc-gestion-actions\s*\{[^}]*gap:\s*8px/);
+ assert.match(css,/\.kc-gestion\s*\{[^}]*gap:\s*14px/);
+ assert.match(ui,/kc-gestion-fiche/);
+ assert.match(read('assets/sport/club-space.js'),/classList\.add\('kc-gestion'\)/);
+});
