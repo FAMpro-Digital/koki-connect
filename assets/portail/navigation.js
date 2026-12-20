@@ -51,7 +51,7 @@
     pleinEcran();
     // Onglet actif de la barre du bas : Accueil, Transport, Boutique, Activité (et ce qu'elle regroupe), Profil.
     const t = titre.textContent;
-    const onglet = courante === null ? 'accueil' : courante === 'vue-transport' ? 'transport' : courante === 'vue-commerce' ? 'boutique'
+    const onglet = courante === null ? 'accueil' : courante === 'vue-portail' && t === '⚽ Sport' ? 'sport' : courante === 'vue-commerce' ? 'boutique'
       : courante === 'vue-notifications' || (courante === 'vue-portail' && /^(Activité|Favoris|📥 Mes livres)/.test(t)) ? 'activite'
       : courante === 'vue-portail' && /^Profil/.test(t) ? 'profil' : '';
     ongletCourant = onglet;
@@ -135,10 +135,10 @@
     marquerNavigation();
   });
 
-  // Glisser le doigt à gauche ou à droite passe à l'onglet voisin de la barre du bas (Accueil → Transport → Boutique
+  // Glisser le doigt à gauche ou à droite passe à l'onglet voisin de la barre du bas (Accueil → Sport → Boutique
   // → Activité → Profil). Seulement sur les pages des onglets ; jamais sur la carte, un rayon ou une liste qui
   // défile sur le côté, un champ de saisie, ni depuis les bords de l'écran (geste retour du téléphone).
-  const ORDRE_ONGLETS = ['accueil', 'transport', 'boutique', 'activite', 'profil'];
+  const ORDRE_ONGLETS = ['accueil', 'sport', 'boutique', 'activite', 'profil'];
   function defileSurLeCote(e) {
     for (let x = e; x && x !== document.body; x = x.parentElement) {
       if (x.matches && x.matches('input, select, textarea, .leaflet-container, [data-sans-glisser], .tr-carte-zone')) return true;
