@@ -75,6 +75,8 @@ async function chargerPage(slug){
  const g=++state.generation;const box=KokiPortail.ouvrir('🎓 Académie');box.append(n('p','Chargement…','portail-meta koki-chargement'));
  let c;try{c=await api().lecture('club',{slug});}catch(e){if(g===state.generation)erreur(box,e,()=>page(slug));return;}
  if(g!==state.generation)return;
+ let basket=null;if(c.discipline==='Basket-ball'){try{basket=await api().basket('public',{club_id:c.id});}catch{basket={games:[],standings:{}};}for(const co of c.competitions)co.classement=basket.standings?.[co.id]||[];}
+ if(g!==state.generation)return;
  // Chemins vides (null) retirés : le lien signé n'est demandé que pour de vraies images.
  const chemins=[c.logo_path,...c.encadrement.map(s=>s.photo_path),...c.joueurs.map(j=>j.photo_path),...c.galerie.map(m=>m.storage_path),...c.publications.flatMap(p=>p.medias.map(m=>m.storage_path))].filter(Boolean);
  const urlsPromise=api().urls(chemins).catch(()=>new Map());const urls=new Map();if(g!==state.generation)return;
@@ -108,18 +110,29 @@ async function chargerPage(slug){
    p.append(av,n('strong',s.prenom+' '+s.nom),n('span',s.fonction,'kc-meta'));l.append(p);}section('Encadrement',l);}
  // Matchs
  const avenir=c.matchs.filter(m=>['À venir','En direct','Reporté'].includes(m.statut)).reverse(),termines=c.matchs.filter(m=>m.statut==='Terminé');
+ const cartesBasket=new Map();
  const carte=m=>{const a=n('article',undefined,'kc-match');const r=K.issueMatch(m);
   a.append(n('p',[m.categorie,m.competition,m.journee].filter(Boolean).join(' · '),'kc-meta'),n('p',m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur,'kc-score'),
-   n('p',jour(m.date_match)+' · '+heure(m.date_match)+(m.lieu?' · '+m.lieu:'')+(m.statut!=='Terminé'?' · '+m.statut:''),'kc-meta'));if(r)a.append(n('span',r,'kc-issue kc-issue-'+r.toLowerCase()));return a;};
+   n('p',jour(m.date_match)+' · '+heure(m.date_match)+(m.lieu?' · '+m.lieu:'')+(m.statut!=='Terminé'?' · '+m.statut:''),'kc-meta'));if(r)a.append(n('span',r,'kc-issue kc-issue-'+r.toLowerCase()));if(basket){if(!cartesBasket.has(m.id))cartesBasket.set(m.id,[]);cartesBasket.get(m.id).push(a);}const bg=basket?.games?.find(x=>x.match_id===m.id);if(bg){a.append(n('p',bg.forfeit?'Forfait':bg.periods.map((p,i)=>'P'+(i+1)+' '+p.home+'–'+p.away).join(' · '),'kc-meta'));if(m.statut==='En direct')a.append(n('p','Période '+bg.current_period+' · '+bg.clock_seconds+' s restantes','kc-meta'));}return a;};
  // À la une : prochain match et dernier résultat (données déjà chargées, aucune requête de plus).
  if(avenir[0]||termines[0]){une.classList.add('kc-une');if(avenir[0])une.append(n('p','Prochain match','kc-meta'),carte(avenir[0]));if(termines[0])une.append(n('p','Dernier résultat','kc-meta'),carte(termines[0]));}else une.remove();
  if(avenir.length){const l=n('div',undefined,'sp-liste');avenir.slice(0,6).forEach(m=>l.append(carte(m)));section('Prochains matchs',l);}
  if(termines.length){const l=n('div',undefined,'sp-liste');termines.slice(0,10).forEach(m=>l.append(carte(m)));section('Résultats',l);}
+ if(basket&&cartesBasket.size){const liveInfo=n('p','Scores basket actualisés automatiquement.','kc-meta');liveInfo.setAttribute('role','status');hero.append(liveInfo);
+  const timer=setInterval(async()=>{if(!hero.isConnected){clearInterval(timer);return;}if(document.hidden)return;
+   try{const r=await api().basket('live',{club_id:c.id});for(const game of r.games||[]){const m=c.matchs.find(x=>x.id===game.match_id);if(!m)continue;
+     m.score_domicile=game.score_home;m.score_exterieur=game.score_away;m.statut=game.statut;
+     for(const card of cartesBasket.get(m.id)||[]){const score=card.querySelector('.kc-score');if(score)score.textContent=m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur;
+      let clock=card.querySelector('.basket-live-clock');if(!clock){clock=n('p',undefined,'kc-meta basket-live-clock');card.append(clock);}
+      clock.textContent=game.statut==='En direct'?'En direct · Période '+game.current_period+' · '+game.clock_seconds+' s restantes':game.statut==='Terminé'?'Terminé':'';}}
+    liveInfo.textContent='Scores actualisés.';}catch{liveInfo.textContent='Connexion interrompue. Derniers scores affichés.';}
+  },20000);}
  for(const co of c.competitions.filter(x=>x.classement.some(r=>r.joues>0))){
   const t=n('table',undefined,'kc-classement');const th=n('thead'),trh=n('tr');for(const x of ['#','Équipe','J','G','N','P','Diff.','Pts'])trh.append(n('th',x));th.append(trh);t.append(th);const tb=n('tbody');
   co.classement.forEach((r,i)=>{const tr=n('tr');if(r.moi)tr.className='kc-moi';for(const v of [i+1,r.equipe,r.joues,r.gagnes,r.nuls,r.perdus,(r.diff>0?'+':'')+r.diff,r.points])tr.append(n('td',String(v)));tb.append(tr);});
   t.append(tb);const w=n('div',undefined,'kc-tableau');w.append(t);section('🏆 '+co.nom+(co.categorie?' · '+co.categorie:''),w);}
- if(c.buteurs.length){const ol=n('ol',undefined,'kc-buteurs');for(const x of c.buteurs)ol.append(n('li',x.nom+' — '+x.buts+' but'+(x.buts>1?'s':'')));section('⚽ Meilleurs buteurs',ol);}
+ if(basket?.leaders?.length){const ol=n('ol',undefined,'kc-buteurs');for(const x of basket.leaders)ol.append(n('li',x.nom+' · '+x.points+' pts · '+x.rebonds+' rebonds · '+x.passes+' passes · '+x.matchs+' matchs'));section('Meilleurs marqueurs',ol);}
+ if(c.discipline!=='Basket-ball'&&c.buteurs.length){const ol=n('ol',undefined,'kc-buteurs');for(const x of c.buteurs)ol.append(n('li',x.nom+' — '+x.buts+' but'+(x.buts>1?'s':'')));section('⚽ Meilleurs buteurs',ol);}
  if(c.seances.length){const l=n('ul',undefined,'kc-seances');for(const s of c.seances)l.append(n('li',jour(s.debut)+' '+heure(s.debut)+'–'+heure(s.fin)+' · '+s.categorie+(s.lieu?' · '+s.lieu:'')+(s.statut==='annulée'?' · ANNULÉE':'')));section('Entraînements à venir',l);}
  if(c.joueurs.length){const l=n('div',undefined,'kc-personnes');for(const j of c.joueurs){const p=n('div',undefined,'kc-personne');const u=j.photo_path&&urls.get(j.photo_path);
    const av=n('span',undefined,'sp-logo sp-logo-m kc-avatar-joueur');const initials=n('span',j.numero!==null?String(j.numero):K.initiales(j.nom));if(u)initials.hidden=true;av.append(initials);
@@ -179,3 +192,4 @@ function signaler(type,id){
 })();
 window.KokiClubs=Object.freeze({get visible(){return state.visible;},vue,page});
 })();
+
