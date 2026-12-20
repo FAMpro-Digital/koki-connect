@@ -297,6 +297,8 @@ window.KokiClubsAPI=Object.freeze({
  async actif(){try{await initialise();}catch{return false;}return !!db&&modules.clubs===true;},
  async session(){if(!await this.actif())return null;const {data}=await db.auth.getSession();const u=data?.session?.user;return u&&!u.is_anonymous?{id:u.id}:null;},
  async api(command,input={}){if(!await this.actif())throw Error('Espace Clubs & Académies indisponible.');const {data,error}=await db.rpc('koki_sport',{command,input});if(error)throw sportErreur(error);return data;},
+ async basket(command,input={}){if(!await this.actif())throw Error('Espace Académies indisponible.');const {data,error}=await db.rpc('koki_basket',{command,input});if(error)throw sportErreur(error);return data;},
+ async basketOps(command,input={}){if(!await this.actif())throw Error('Espace Académies indisponible.');const {data,error}=await db.rpc('koki_basket_ops',{command,input});if(error)throw sportErreur(error);return data;},
  async lecture(command,input={}){if(!await this.actif())throw Error('Espace Clubs & Académies indisponible.');const {data,error}=await db.rpc('koki_sport_public',{command,input});if(error)throw sportErreur(error);return data;},
  // Photo : compressée et réencodée sur le téléphone (métadonnées EXIF, dont la position GPS, supprimées), rangée dans le dossier de l'académie.
  async image(clubId,file,progress){if(!await this.actif())throw Error('Espace Clubs & Académies indisponible.');if(!/^[0-9a-f-]{36}$/.test(clubId))throw Error('Académie invalide.');
@@ -307,3 +309,4 @@ window.KokiClubsAPI=Object.freeze({
  async urls(paths){const ps=[...new Set((paths||[]).filter(p=>/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|png|webp)$/.test(p||'')))];if(!ps.length||!await this.actif())return new Map();
   const {data}=await db.storage.from('koki-sport').createSignedUrls(ps,3600);return new Map((data||[]).filter(x=>x&&x.signedUrl&&!x.error).map(x=>[x.path,x.signedUrl]));},
 });
+
