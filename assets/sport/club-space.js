@@ -80,7 +80,7 @@ async function club(id,onglet='Tableau'){
   const pas={ArrowRight:1,ArrowLeft:-1}[e.key];let j;if(pas)j=(i+pas+ts.length)%ts.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=ts.length-1;else return;
   e.preventDefault();ts[j].focus();ts[j].click();});
  function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;if(actif)zone.setAttribute('aria-labelledby',t.id);}zone.replaceChildren();
-  ({Tableau:tableau,Joueurs:joueurs,'Entraînements':seances,Matchs:matchs,Publications:publications,'Équipe':equipe,'Académie':academie}[onglet])(zone,c,recharger);}
+  ({Tableau:tableau,Joueurs:joueurs,'Entraînements':seances,Matchs:matchs,Publications:publications,'Équipe':equipe,'Académie':academie,'Gestion':gestionAcademie}[onglet])(zone,c,recharger);}
  // Retour : chaque changement d'onglet ajoute une étape ; la touche Retour (ou le bouton orange) revient à l'onglet précédent.
  function allerOnglet(o){if(o===onglet)return;if(modificationsEnAttente()&&!confirm(MSG_NON_ENREGISTRE))return;onglet=o;try{history.pushState({...(history.state||{}),kokiOnglet:o},'');}catch(_){}rendre();}
  try{history.replaceState({...(history.state||{}),kokiOnglet:onglet},'');}catch(_){}
