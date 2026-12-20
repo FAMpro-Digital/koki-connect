@@ -8,7 +8,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
     message.textContent = 'Mise à jour prête. Enregistrez votre travail, puis fermez toutes les fenêtres KOKI CONNECT et rouvrez l’application.';
     document.body.append(message);
   }
-  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+  navigator.serviceWorker.register('sw.js',{ updateViaCache: 'none' }).then(reg => {
     if (reg.waiting && navigator.serviceWorker.controller) signalerMiseAJour();
     reg.addEventListener('updatefound', () => {
       const worker = reg.installing;
