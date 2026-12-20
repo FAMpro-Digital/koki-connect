@@ -21,10 +21,10 @@ test.describe('Accessibilité de l’accueil', () => {
     await expect(page.locator('main#contenu > .section')).not.toHaveCount(0);
     await expect(page.locator('main nav[aria-label="Navigation principale"]')).toHaveCount(0);
     const nav = page.getByRole('navigation', { name: 'Navigation principale' });
-    await nav.getByRole('button', { name: 'Sport' }).click();
-    await expect(page.locator('#vue-portail')).toBeVisible();
+    await nav.getByRole('button', { name: 'Transport' }).click();
+    await expect(page.locator('#vue-transport')).toBeVisible();
     await nav.getByRole('button', { name: 'Accueil' }).click();
-    await expect(page.locator('#vue-portail')).toBeHidden();
+    await expect(page.locator('#vue-transport')).toBeHidden();
   });
 
   test('boutons typés et pictogrammes de la barre ignorés par les lecteurs d’écran', async ({ page }) => {
@@ -43,12 +43,14 @@ test.describe('Accessibilité de l’accueil', () => {
       document.dispatchEvent(new Event('koki-une'));
     });
     await page.goto('/index.html');
+    await page.waitForLoadState('networkidle');
     await remplir();
     const bouton = page.locator('.une-pause');
     await expect(bouton).toHaveText(/Mettre en pause/);
     await bouton.click();
     await expect(bouton).toHaveText(/Relancer/);
     await page.reload();
+    await page.waitForLoadState('networkidle');
     await remplir();
     await expect(page.locator('.une-pause')).toHaveText(/Relancer/);
   });
