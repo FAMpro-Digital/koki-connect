@@ -49,7 +49,7 @@ async function releaseFile(path, request) {
 }
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  if (!BUILD || req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (!BUILD || req.method !== 'GET' || url.origin!==self.location.origin) return;
   if (req.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
     e.respondWith(releaseFile('/index.html', req));
   } else if (Object.prototype.hasOwnProperty.call(FILES, url.pathname)) {
