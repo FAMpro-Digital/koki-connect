@@ -1,5 +1,7 @@
 'use strict';
 // Vercel runs this after checkout. Embed hashes so each deployment has a distinct worker.
+const process = require('node:process');
+const { console } = require('node:console');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
