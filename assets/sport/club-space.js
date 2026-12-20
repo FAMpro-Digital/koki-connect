@@ -79,7 +79,7 @@ async function club(id,onglet='Tableau'){
  tabs.addEventListener('keydown',e=>{const ts=[...tabs.children];const i=ts.indexOf(document.activeElement);if(i<0)return;
   const pas={ArrowRight:1,ArrowLeft:-1}[e.key];let j;if(pas)j=(i+pas+ts.length)%ts.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=ts.length-1;else return;
   e.preventDefault();ts[j].focus();ts[j].click();});
- function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;if(actif)zone.setAttribute('aria-labelledby',t.id);}zone.replaceChildren();
+ function rendre(){for(const t of tabs.children){const actif=t.textContent===onglet;t.setAttribute('aria-selected',String(actif));t.tabIndex=actif?0:-1;if(actif)zone.setAttribute('aria-labelledby',t.id);}zone.replaceChildren();zone.classList.remove('kc-gestion');
   ({Tableau:tableau,Joueurs:joueurs,'Entraînements':seances,Matchs:matchs,Publications:publications,'Équipe':equipe,'Académie':academie,'Gestion':gestionAcademie}[onglet])(zone,c,recharger);}
  // Retour : chaque changement d'onglet ajoute une étape ; la touche Retour (ou le bouton orange) revient à l'onglet précédent.
  function allerOnglet(o){if(o===onglet)return;if(modificationsEnAttente()&&!confirm(MSG_NON_ENREGISTRE))return;onglet=o;try{history.pushState({...(history.state||{}),kokiOnglet:o},'');}catch(_){}rendre();}
@@ -92,7 +92,7 @@ async function club(id,onglet='Tableau'){
 const categoriesPermises=c=>c.categories.filter(k=>k.statut==='active'&&(c.role==='responsable'||c.categories_entraineur.includes(k.id)));
 const optCategories=c=>categoriesPermises(c).map(k=>[k.id,k.nom]);
 
-function gestionAcademie(z,c){if(c.discipline==='Basket-ball')window.KokiBasket.saison(z,c,optCategories(c));window.KokiAcademyGestion.ouvrir(z,c,optCategories(c));}
+function gestionAcademie(z,c){z.classList.add('kc-gestion');if(c.discipline==='Basket-ball')window.KokiBasket.saison(z,c,optCategories(c));window.KokiAcademyGestion.ouvrir(z,c,optCategories(c));}
 function tableau(z,c,recharger){
  const s=n('div',undefined,'kc-compteurs');for(const [l,v] of [['Joueurs actifs',c.compteurs.joueurs],['Abonnés',c.compteurs.abonnes],['Publications',c.compteurs.publications]]){const d=n('div',undefined,'kc-compteur');d.append(n('strong',String(v)),n('span',l));s.append(d);}z.append(s);
  if(c.role==='entraineur'&&!c.categories_entraineur.length)z.append(n('p','Aucune catégorie ne vous est encore confiée : demandez au responsable de vous en attribuer une.','portail-note'));
