@@ -22,7 +22,7 @@ function gestion(parent,c,cats){
   d.ontoggle=()=>{if(!d.open||started)return;started=true;
    let cat=cats[0]?.[0]||'',players=[];const scope=n('div');box.append(scope);
    const selector=kind==='availability'?field(scope,'Catégorie',cat,'select',{options:cats}):null;
-   const out=n('div');box.append(out);
+   const out=n('div',undefined,'kc-gestion-liste');box.append(out);
    async function refresh(){
     if(selector)cat=selector.value;
     out.replaceChildren(n('p','Chargement…'));
@@ -69,9 +69,10 @@ function gestion(parent,c,cats){
        await api().academyOps('save',{...base,...(row?{id:row.id,revision:row.revision}:{}),...((kind==='availability'||kind==='dues')?{player_id:fields.player.value}:{}),data});await refresh();
       });f.append(b('Fermer',()=>editor.replaceChildren()));
      }
+     const fiches=n('div',undefined,'kc-gestion-fiches');out.append(fiches);
      for(const row of rows){const r=row.data;const name=(kind==='availability'||kind==='dues')?(players.find(p=>p.id===row.player_id)?.prenom||'')+' '+(players.find(p=>p.id===row.player_id)?.nom||''):r.label;
-      const line=n('p',[name,r.type,r.amount!=null?r.amount+' FCFA':'',r.quantity!=null?'Qté '+r.quantity:'',r.condition,r.status,r.period,r.paid!=null?'Versé '+r.paid+' FCFA · '+(r.paid>=r.amount?'Payée':r.paid>0?'Partielle':r.date<new Date().toISOString().slice(0,10)?'En retard':'Impayée'):'',r.date,r.fin].filter(Boolean).join(' · '));
-      line.append(' ',b('Modifier',()=>edit(row)),b('Supprimer',async()=>{if(!confirm('Supprimer cette fiche ?'))return;try{await api().academyOps('delete',{...base,id:row.id,revision:row.revision});await refresh();}catch(e){message(out,e.message,true);}}));out.append(line);
+      const line=n('div',undefined,'kc-gestion-fiche');const description=n('p',[name,r.type,r.amount!=null?r.amount+' FCFA':'',r.quantity!=null?'Qté '+r.quantity:'',r.condition,r.status,r.period,r.paid!=null?'Versé '+r.paid+' FCFA · '+(r.paid>=r.amount?'Payée':r.paid>0?'Partielle':r.date<new Date().toISOString().slice(0,10)?'En retard':'Impayée'):'',r.date,r.fin].filter(Boolean).join(' · '));
+      const actions=n('div',undefined,'kc-gestion-actions');actions.append(b('Modifier',()=>edit(row),'sp-bouton kc-gestion-secondaire'),b('Supprimer',async()=>{if(!confirm('Supprimer cette fiche ?'))return;try{await api().academyOps('delete',{...base,id:row.id,revision:row.revision});await refresh();}catch(e){message(out,e.message,true);}},'sp-bouton kc-gestion-secondaire'));line.append(description,actions);fiches.append(line);
      }
     }catch(e){out.replaceChildren();message(out,e.message,true);out.append(b('Réessayer',refresh));}
    }
