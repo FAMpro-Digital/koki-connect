@@ -230,12 +230,21 @@ async function matchs(z,c,recharger){
  for(const m of c.matchs){const peut=c.role==='responsable'||c.categories_entraineur.includes(m.categorie_id);const a=n('article',undefined,'kc-carte-ligne');
   a.append(n('strong',m.domicile+' '+K.scoreTexte(m)+' '+m.exterieur),n('span',[jour(m.date_match)+' '+heure(m.date_match),m.categorie,m.competition,m.statut].filter(Boolean).join(' · '),'kc-meta'));
   if(c.discipline==='Basket-ball'){if(peut){const zone=n('div');const d=details('🏀 Table de marque et statistiques',zone);d.addEventListener('toggle',()=>{if(d.open&&!zone.childElementCount)window.KokiBasket.monter(zone,c,m,()=>recharger('Matchs'));});a.append(d);}l.append(a);continue;}
-  if(peut){const sf=formulaire(null,[['statut','Statut','select',{options:K.STATUTS_MATCH.map(x=>[x,x]),valeur:m.statut}],['score_domicile','Score '+m.domicile,'number',{min:0,valeur:m.score_domicile}],['score_exterieur','Score '+m.exterieur,'number',{min:0,valeur:m.score_exterieur}]],async(v,bt)=>{
+  if(peut){let scoreRevision=m.revision;const sf=formulaire(null,[['statut','Statut','select',{options:K.STATUTS_MATCH.map(x=>[x,x]),valeur:m.statut}],['score_domicile','Score '+m.domicile,'number',{min:0,valeur:m.score_domicile}],['score_exterieur','Score '+m.exterieur,'number',{min:0,valeur:m.score_exterieur}]],async(v,bt)=>{
     if((v.statut==='Terminé'||v.statut==='En direct')&&(v.score_domicile===null||v.score_exterieur===null)){statut(z,'Indiquez les deux scores.','erreur');return;}
-    if(await agir(z,bt,()=>api().api('match_save',{id:m.id,revision:m.revision,categorie_id:m.categorie_id,competition_id:m.competition_id,home_team_id:m.home_team_id,away_team_id:m.away_team_id,
+    if(await agir(z,bt,()=>api().api('match_save',{id:m.id,revision:scoreRevision,categorie_id:m.categorie_id,competition_id:m.competition_id,home_team_id:m.home_team_id,away_team_id:m.away_team_id,
      adversaire:m.adversaire,a_domicile:m.a_domicile,date_match:m.date_match,lieu:m.lieu,journee:m.journee,statut:v.statut,score_domicile:v.score_domicile,score_exterieur:v.score_exterieur}),'Match mis à jour.'))recharger('Matchs');},'Enregistrer le score');
-   const but=b('⚽ Ajouter un buteur',async e=>{const xs=await agir(z,e.target,()=>api().api('players_list',{club_id:c.id,categorie_id:m.categorie_id}));if(!xs)return;
-    const f=formulaire(null,[['player_id','Joueur','select',{options:xs.map(p=>[p.id,p.prenom+' '+p.nom])}],['type','Action','select',{options:[['but','But'],['passe','Passe décisive'],['carton_jaune','Carton jaune'],['carton_rouge','Carton rouge']]}],['minute','Minute','number',{min:0}]],
+   if(c.discipline==='Football'&&window.KokiFootballClock&&m.statut!=='Annulé'){
+    const clockZone=n('div'),d=details('⏱ Chronomètre du match',clockZone);
+    d.addEventListener('toggle',()=>{if(!d.open||clockZone.childElementCount)return;window.KokiFootballClock.mount(clockZone,m,fresh=>{
+     a.querySelector('strong').textContent=fresh.domicile+' '+K.scoreTexte(fresh)+' '+fresh.exterieur;
+     const state=sf.querySelector('[name=statut]');if(!sf.dataset.modifie){scoreRevision=fresh.revision;state.value=fresh.statut;for(const key of ['score_domicile','score_exterieur'])sf.querySelector('[name='+key+']').value=fresh[key]??'';}
+     state.disabled=!!fresh.clock&&['En direct','Terminé'].includes(fresh.statut);
+    });});a.append(d);
+    if(m.clock&&['En direct','Terminé'].includes(m.statut))sf.querySelector('[name=statut]').disabled=true;
+   }
+   const but=b('⚽ Ajouter une action',async e=>{const xs=await agir(z,e.target,()=>api().api('players_list',{club_id:c.id,categorie_id:m.categorie_id}));if(!xs)return;
+    const f=formulaire(null,[['player_id','Joueur','select',{options:xs.map(p=>[p.id,p.prenom+' '+p.nom])}],['type','Action','select',{options:[['but','But'],['passe','Passe décisive'],['carton_jaune','Carton jaune'],['carton_rouge','Carton rouge']]}],['minute','Minute (automatique si vide et chrono actif)','number',{min:0}]],
      async(v,bt)=>{await agir(z,bt,()=>api().api('match_event_add',{match_id:m.id,...v}),'Action enregistrée.');});e.target.replaceWith(f);},'kc-lien');
    a.append(details('Mettre à jour',sf),but);
    const tit=titulaires.get(m.id);if(tit)a.append(n('span',"🧤 Gardien : "+tit.nom+" · "+tit.arrets+" arrêt(s) · "+tit.buts_encaisses+" but(s) encaissé(s)",'kc-meta'));
