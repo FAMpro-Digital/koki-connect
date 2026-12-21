@@ -91,6 +91,7 @@ function watch(zone,clubId,cards,initial){
   const stale=failed||ms()-last>30000;
   for(const [id,list] of cards){const row=rows.get(id);if(!row)continue;const {m,c}=row;
    for(const card of list){
+    root.KokiFootballLineup?.renderPublic(card,stale?{...m,lineup:null}:m);
     const score=card.querySelector('.kc-score');if(score)score.textContent=m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur;
     let clock=card.querySelector('.kc-foot-clock');if(!clock){clock=n('p',undefined,'kc-foot-clock');card.append(clock);}
     clock.hidden=!c&&m.statut!=='En direct';
