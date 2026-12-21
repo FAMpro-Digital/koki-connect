@@ -13,6 +13,17 @@ function display(c,at=ms()){
  const time=mmss(base(c)+Math.min(e,limit))+(e>limit?' + '+mmss(e-limit):'');
  return time+' · '+periods[c.phase]+' · '+labels[c.state]+(c.added?' · +'+c.added+' min annoncées':'');
 }
+// Le point rouge reflète un statut serveur confirmé, pas l’écoulement du chrono.
+function liveStatus(element,prefix,status,stale=false){
+ const live=status==='En direct',uncertain=live&&stale;
+ const label=uncertain?'Direct à confirmer':status;
+ const key=JSON.stringify([prefix,label]);
+ if(element.dataset.liveStatusKey===key)return;
+ element.dataset.liveStatusKey=key;
+ element.textContent=prefix?(prefix+' · '):'';
+ if(live)element.append(root.KokiClubsDom.n('span',label,uncertain?'kc-live-badge kc-live-uncertain':'kc-live-badge'));
+ else element.append(label);
+}
 const controls={
  ready:[['start','▶ Coup d’envoi']],
  running:[['pause','⏸ Suspendre']],
@@ -83,7 +94,7 @@ function watch(zone,clubId,cards,initial){
     const score=card.querySelector('.kc-score');if(score)score.textContent=m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur;
     let clock=card.querySelector('.kc-foot-clock');if(!clock){clock=n('p',undefined,'kc-foot-clock');card.append(clock);}
     clock.hidden=!c&&m.statut!=='En direct';
-    const status=card.querySelector('.kc-match-status');if(status)status.textContent=root.KokiClubsDom.jour(m.date_match)+' · '+root.KokiClubsDom.heure(m.date_match)+(m.lieu?' · '+m.lieu:'')+' · '+m.statut;
+    const status=card.querySelector('.kc-match-status');if(status)liveStatus(status,root.KokiClubsDom.jour(m.date_match)+' · '+root.KokiClubsDom.heure(m.date_match)+(m.lieu?' · '+m.lieu:''),m.statut,stale);
     clock.textContent=m.statut==='En direct'?(c?display(c,stale?Math.min(ms(),last+30000):ms())+(stale?' · Connexion faible, à confirmer':''):'En direct · Chrono non programmé'):m.statut==='Terminé'?'Terminé':c?.state==='ready'?'Durée : '+c.half+' min par mi-temps':m.statut;
    }
   }
@@ -95,7 +106,7 @@ function watch(zone,clubId,cards,initial){
  }
  const tick=setInterval(draw,1000),poll=setInterval(refresh,10000);draw();refresh();
 }
-const api={snapshot,seconds,base,mmss,display,actions,mount,watch};
+const api={snapshot,seconds,base,mmss,display,actions,liveStatus,mount,watch};
 root.KokiFootballClock=Object.freeze(api);
 if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
