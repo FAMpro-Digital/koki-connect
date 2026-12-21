@@ -245,6 +245,10 @@ async function matchs(z,c,recharger){
     });});a.append(d);
     if(m.clock&&['En direct','Terminé'].includes(m.statut))sf.querySelector('[name=statut]').disabled=true;
    }
+   if(c.discipline==='Football'&&m.cote&&m.statut!=='Annulé'&&window.KokiFootballLineup){
+    const zone=n('div'),d=details('⚽ Composition des équipes',zone);
+    d.addEventListener('toggle',()=>{if(d.open&&!zone.childElementCount)window.KokiFootballLineup.mount(zone,m);});a.append(d);
+   }
    const but=b('⚽ Ajouter une action',async e=>{const xs=await agir(z,e.target,()=>api().api('players_list',{club_id:c.id,categorie_id:m.categorie_id}));if(!xs)return;
     const f=formulaire(null,[['player_id','Joueur','select',{options:xs.map(p=>[p.id,p.prenom+' '+p.nom])}],['type','Action','select',{options:[['but','But'],['passe','Passe décisive'],['carton_jaune','Carton jaune'],['carton_rouge','Carton rouge']]}],['minute','Minute (automatique si vide et chrono actif)','number',{min:0}]],
      async(v,bt)=>{await agir(z,bt,()=>api().api('match_event_add',{match_id:m.id,...v}),'Action enregistrée.');});e.target.replaceWith(f);},'kc-lien');
