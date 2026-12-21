@@ -213,3 +213,24 @@ a.kc-carte { text-decoration: none; }
 .kc-lineup-checks label { flex-direction:row;align-items:center;gap:.5rem; }
 .kc-lineup-checks input[type=checkbox] { width:auto; }
 @media(min-width:850px){.kc-lineup-edit{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Fiche match : carte entière activable avec un vrai bouton clavier/tactile. */
+.kc-match-clickable { cursor:pointer; }
+.kc-match-open { display:inline-flex; margin-top:.4rem; border:0;background:none;color:#087a3d;font-weight:750;padding:.35rem 0;cursor:pointer; }
+.kc-match-open::after { content:""; position:absolute; inset:0; border-radius:14px; }
+.kc-match-open:focus-visible::after { outline:3px solid #087a3d;outline-offset:3px; }
+.kc-match-detail { border:0;padding:0; margin:0; width:100%;max-width:none;height:100%;height:100dvh;max-height:none;overflow:auto;background:#f3f6f4;color:#13201b; }
+.kc-match-detail::backdrop { background:#12231c99; }
+.kc-detail-header { position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:1rem;padding:calc(.8rem + env(safe-area-inset-top)) 1rem .8rem;background:#105b43;color:#fff;border-bottom:4px solid #f98c29; }
+.kc-detail-header h2 { margin:0;font-size:1.35rem; }
+.kc-detail-back { background:#f98c29;border:0;border-radius:12px;color:#123222;min-height:44px;padding:.6rem .8rem;font-weight:750; }
+.kc-detail-body { max-width:800px;margin:auto;padding:1rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
+.kc-detail-score,.kc-detail-section { background:white;border:1px solid #dce6df;border-radius:16px;padding:1rem;margin:0 0 1rem; }
+.kc-detail-score { text-align:center; }
+.kc-detail-score .kc-score { font-size:clamp(1.3rem,5vw,2rem);overflow-wrap:anywhere; }
+.kc-detail-status { margin:0 0 .4rem;font-weight:750; }
+.kc-detail-section h3 { margin:0 0 .7rem;font-size:1.13rem; }
+.kc-detail-events { list-style:none;padding:0;margin:0; }
+.kc-detail-events li { padding:.7rem 0;border-bottom:1px solid #e3ebe6;overflow-wrap:anywhere; }
+.kc-detail-events li:last-child { border-bottom:0; }
+@media(min-width:720px){.kc-match-detail .kc-lineup-teams{grid-template-columns:repeat(2,minmax(0,1fr));}}
