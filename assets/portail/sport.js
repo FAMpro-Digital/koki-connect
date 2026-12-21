@@ -47,7 +47,7 @@ async function accueil(){
  // Bandeau : match en direct, sinon prochain match, sinon dernier résultat.
  const direct=d.matchs.filter(m=>m.statut==='En direct'),prochain=d.matchs.find(m=>m.statut==='À venir'&&Date.parse(m.date)>=Date.now()-3*3600000),dernier=[...d.matchs].reverse().find(m=>m.statut==='Terminé');
  const hero=n('section',undefined,'sp-hero');hero.append(n('p','KOKI CONNECT · SPORT','sp-hero-sur'),n('h3',direct.length?'En direct à Koki':prochain?'Prochain match':dernier?'Dernier résultat':'Sports à Koki','sp-hero-titre'));
- const vedette=direct[0]||prochain||dernier;if(vedette)hero.append(carteMatch(vedette,d));else hero.append(n('p','Les matchs des navétanes et les résultats des ASC s’afficheront ici.','sp-hero-texte'));
+ const vedette=direct[0]||prochain||dernier;if(vedette)hero.append(carteMatch(vedette,d));else hero.append(n('p','Suivez les matchs des académies, des ASC et les compétitions de football.','sp-hero-texte'));
  const tabs=n('div',undefined,'sp-onglets');tabs.setAttribute('role','tablist');const zone=n('div',undefined,'sp-zone');
  // Onglet « Académies » (module Clubs & Académies) : présent seulement si le module est activé (config.json › modules.clubs).
  // Onglet « Football » (module Football) : présent seulement si le module est activé (config.json › modules.football), en premier.
@@ -59,7 +59,8 @@ async function accueil(){
  box.append(hero,tabs,zone);rendre();
 }
 function vueMatchs(d){
- const out=[];const direct=d.matchs.filter(m=>m.statut==='En direct');
+ const out=[];if(window.KokiClubs?.visible&&window.KokiAcademyMatches){const academy=n('section',undefined,'kc-section');window.KokiAcademyMatches.mount(academy,'all');out.push(academy,n('h3','Autres matchs locaux','sp-titre'));}
+ const direct=d.matchs.filter(m=>m.statut==='En direct');
  const avenir=d.matchs.filter(m=>m.statut==='À venir'||m.statut==='Reporté'),termines=d.matchs.filter(m=>m.statut==='Terminé').reverse();
  if(direct.length){out.push(n('h3','● En direct','sp-titre sp-titre-direct'));const l=n('div',undefined,'sp-liste');l.append(...direct.map(m=>carteMatch(m,d)));out.push(l);}
  out.push(n('h3','📅 À venir','sp-titre'));if(avenir.length){let j='';const l=n('div',undefined,'sp-liste');for(const m of avenir){const k=jour(m.date);if(k!==j){j=k;l.append(n('p',k,'sp-jour'));}l.append(carteMatch(m,d));}out.push(l);}else out.push(vide('Aucun match programmé pour le moment.'));
