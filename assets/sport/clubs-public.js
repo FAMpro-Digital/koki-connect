@@ -110,14 +110,15 @@ async function chargerPage(slug){
    p.append(av,n('strong',s.prenom+' '+s.nom),n('span',s.fonction,'kc-meta'));l.append(p);}section('Encadrement',l);}
  // Matchs
  const avenir=c.matchs.filter(m=>['À venir','En direct','Reporté'].includes(m.statut)).reverse(),termines=c.matchs.filter(m=>m.statut==='Terminé');
- const cartesBasket=new Map();
+ const cartesBasket=new Map(),cartesFootball=new Map();
  const carte=m=>{const a=n('article',undefined,'kc-match');const r=K.issueMatch(m);
   a.append(n('p',[m.categorie,m.competition,m.journee].filter(Boolean).join(' · '),'kc-meta'),n('p',m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur,'kc-score'),
-   n('p',jour(m.date_match)+' · '+heure(m.date_match)+(m.lieu?' · '+m.lieu:'')+(m.statut!=='Terminé'?' · '+m.statut:''),'kc-meta'));if(r)a.append(n('span',r,'kc-issue kc-issue-'+r.toLowerCase()));if(basket){if(!cartesBasket.has(m.id))cartesBasket.set(m.id,[]);cartesBasket.get(m.id).push(a);}const bg=basket?.games?.find(x=>x.match_id===m.id);if(bg){a.append(n('p',bg.forfeit?'Forfait':bg.periods.map((p,i)=>'P'+(i+1)+' '+p.home+'–'+p.away).join(' · '),'kc-meta'));if(m.statut==='En direct')a.append(n('p','Période '+bg.current_period+' · '+bg.clock_seconds+' s restantes','kc-meta'));}return a;};
+   n('p',jour(m.date_match)+' · '+heure(m.date_match)+(m.lieu?' · '+m.lieu:'')+(m.statut!=='Terminé'?' · '+m.statut:''),'kc-meta kc-match-status'));if(r)a.append(n('span',r,'kc-issue kc-issue-'+r.toLowerCase()));if(c.discipline==='Football'){if(!cartesFootball.has(m.id))cartesFootball.set(m.id,[]);cartesFootball.get(m.id).push(a);}if(basket){if(!cartesBasket.has(m.id))cartesBasket.set(m.id,[]);cartesBasket.get(m.id).push(a);}const bg=basket?.games?.find(x=>x.match_id===m.id);if(bg){a.append(n('p',bg.forfeit?'Forfait':bg.periods.map((p,i)=>'P'+(i+1)+' '+p.home+'–'+p.away).join(' · '),'kc-meta'));if(m.statut==='En direct')a.append(n('p','Période '+bg.current_period+' · '+bg.clock_seconds+' s restantes','kc-meta'));}return a;};
  // À la une : prochain match et dernier résultat (données déjà chargées, aucune requête de plus).
  if(avenir[0]||termines[0]){une.classList.add('kc-une');if(avenir[0])une.append(n('p','Prochain match','kc-meta'),carte(avenir[0]));if(termines[0])une.append(n('p','Dernier résultat','kc-meta'),carte(termines[0]));}else une.remove();
  if(avenir.length){const l=n('div',undefined,'sp-liste');avenir.slice(0,6).forEach(m=>l.append(carte(m)));section('Prochains matchs',l);}
  if(termines.length){const l=n('div',undefined,'sp-liste');termines.slice(0,10).forEach(m=>l.append(carte(m)));section('Résultats',l);}
+ if(c.discipline==='Football'&&cartesFootball.size&&window.KokiFootballClock)window.KokiFootballClock.watch(hero,c.id,cartesFootball,c.matchs);
  if(basket&&cartesBasket.size){const liveInfo=n('p','Scores basket actualisés automatiquement.','kc-meta');liveInfo.setAttribute('role','status');hero.append(liveInfo);
   const timer=setInterval(async()=>{if(!hero.isConnected){clearInterval(timer);return;}if(document.hidden)return;
    try{const r=await api().basket('live',{club_id:c.id});for(const game of r.games||[]){const m=c.matchs.find(x=>x.id===game.match_id);if(!m)continue;
