@@ -195,3 +195,21 @@ a.kc-carte { text-decoration: none; }
   .kc-live-badge:not(.kc-live-uncertain)::before { animation:kc-live-pulse 1.8s ease-in-out infinite; }
   @keyframes kc-live-pulse { 0%,100% { opacity:1; } 50% { opacity:.55; } }
 }
+
+/* Football : compositions mobiles, présentation tactique claire. */
+.kc-lineup-public { margin-top:.65rem; }
+.kc-lineup-teams,.kc-lineup-edit { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; min-width:0; }
+.kc-lineup-team,.kc-lineup-edit-team { min-width:0; }
+.kc-lineup-team h5 { margin:.65rem 0 .25rem; }
+.kc-lineup-pitch { margin-top:.5rem; padding:.7rem .3rem; min-height:220px; border:2px solid #b2d4bc; border-radius:10px; background:repeating-linear-gradient(0deg,#17603a 0,#17603a 48px,#1d6a40 48px,#1d6a40 96px); display:flex;flex-direction:column;justify-content:space-around;gap:1rem; color:white; }
+.kc-lineup-row { display:flex; justify-content:space-around;align-items:flex-start;gap:.2rem; min-width:0; }
+.kc-lineup-player { flex:1; min-width:0;display:flex;flex-direction:column;align-items:center;gap:.25rem; text-align:center; }
+.kc-lineup-shirt { display:grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:.45rem;background:#fff;color:#163b28;font-weight:800;line-height:1; }
+.kc-lineup-name { font-size:.75rem;line-height:1.15;overflow-wrap:anywhere; }
+.kc-lineup-bench { margin:.4rem 0;padding-left:1.2rem;font-size:.9rem; }
+.kc-lineup-edit-team label { display:flex;flex-direction:column;gap:.25rem;margin:.45rem 0; }
+.kc-lineup-edit-team select,.kc-lineup-edit-team input:not([type=checkbox]) { width:100%;min-width:0; }
+.kc-lineup-checks { max-height:260px;overflow:auto; }
+.kc-lineup-checks label { flex-direction:row;align-items:center;gap:.5rem; }
+.kc-lineup-checks input[type=checkbox] { width:auto; }
+@media(min-width:850px){.kc-lineup-edit{grid-template-columns:repeat(2,minmax(0,1fr));}}
