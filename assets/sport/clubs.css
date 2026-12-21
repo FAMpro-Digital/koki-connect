@@ -181,3 +181,7 @@ a.kc-carte { text-decoration: none; }
 @media (max-width: 360px) {
   .kc-onglets { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+/* Football : compteur lisible, chiffres de largeur constante, commandes sur mobile. */
+.kc-foot-clock {font-size:1.1rem;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.45;overflow-wrap:anywhere;margin:.5rem 0;}
+.kc-foot-clock[hidden] {display:none;}
