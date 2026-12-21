@@ -228,7 +228,9 @@ async function matchs(z,c,recharger){
   for(const t of r.titulaires)titulaires.set(t.match_id,{player_id:t.player_id,nom:noms.get(t.player_id)||'Gardien',arrets:t.arrets,buts_encaisses:t.buts_encaisses});}
  const l=n('div',undefined,'kc-lignes');z.append(n('h4','Matchs'),l);if(!c.matchs.length)l.append(n('p','Aucun match.','kc-meta'));
  for(const m of c.matchs){const peut=c.role==='responsable'||c.categories_entraineur.includes(m.categorie_id);const a=n('article',undefined,'kc-carte-ligne');
-  a.append(n('strong',m.domicile+' '+K.scoreTexte(m)+' '+m.exterieur),n('span',[jour(m.date_match)+' '+heure(m.date_match),m.categorie,m.competition,m.statut].filter(Boolean).join(' · '),'kc-meta'));
+  const matchMeta=n('span',[jour(m.date_match)+' '+heure(m.date_match),m.categorie,m.competition,m.statut].filter(Boolean).join(' · '),'kc-meta');
+  const refreshMatchMeta=fresh=>{if(c.discipline==='Football'&&window.KokiFootballClock)window.KokiFootballClock.liveStatus(matchMeta,[jour(fresh.date_match)+' '+heure(fresh.date_match),fresh.categorie,fresh.competition].filter(Boolean).join(' · '),fresh.statut);};
+  refreshMatchMeta(m);a.append(n('strong',m.domicile+' '+K.scoreTexte(m)+' '+m.exterieur),matchMeta);
   if(c.discipline==='Basket-ball'){if(peut){const zone=n('div');const d=details('🏀 Table de marque et statistiques',zone);d.addEventListener('toggle',()=>{if(d.open&&!zone.childElementCount)window.KokiBasket.monter(zone,c,m,()=>recharger('Matchs'));});a.append(d);}l.append(a);continue;}
   if(peut){let scoreRevision=m.revision;const sf=formulaire(null,[['statut','Statut','select',{options:K.STATUTS_MATCH.map(x=>[x,x]),valeur:m.statut}],['score_domicile','Score '+m.domicile,'number',{min:0,valeur:m.score_domicile}],['score_exterieur','Score '+m.exterieur,'number',{min:0,valeur:m.score_exterieur}]],async(v,bt)=>{
     if((v.statut==='Terminé'||v.statut==='En direct')&&(v.score_domicile===null||v.score_exterieur===null)){statut(z,'Indiquez les deux scores.','erreur');return;}
@@ -237,7 +239,7 @@ async function matchs(z,c,recharger){
    if(c.discipline==='Football'&&window.KokiFootballClock&&m.statut!=='Annulé'){
     const clockZone=n('div'),d=details('⏱ Chronomètre du match',clockZone);
     d.addEventListener('toggle',()=>{if(!d.open||clockZone.childElementCount)return;window.KokiFootballClock.mount(clockZone,m,fresh=>{
-     a.querySelector('strong').textContent=fresh.domicile+' '+K.scoreTexte(fresh)+' '+fresh.exterieur;
+     a.querySelector('strong').textContent=fresh.domicile+' '+K.scoreTexte(fresh)+' '+fresh.exterieur;refreshMatchMeta(fresh);
      const state=sf.querySelector('[name=statut]');if(!sf.dataset.modifie){scoreRevision=fresh.revision;state.value=fresh.statut;for(const key of ['score_domicile','score_exterieur'])sf.querySelector('[name='+key+']').value=fresh[key]??'';}
      state.disabled=!!fresh.clock&&['En direct','Terminé'].includes(fresh.statut);
     });});a.append(d);

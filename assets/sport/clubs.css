@@ -185,3 +185,13 @@ a.kc-carte { text-decoration: none; }
 /* Football : compteur lisible, chiffres de largeur constante, commandes sur mobile. */
 .kc-foot-clock {font-size:1.1rem;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.45;overflow-wrap:anywhere;margin:.5rem 0;}
 .kc-foot-clock[hidden] {display:none;}
+
+/* Direct football : voyant rouge, stable entre deux rafraîchissements. */
+.kc-live-badge { display:inline-flex; align-items:center; gap:.4em; font-weight:750; color:#b91c1c; white-space:nowrap; }
+.kc-live-badge::before { content:""; display:inline-block; width:.62em; height:.62em; border-radius:50%; background:#dc2626; flex:none; }
+.kc-live-badge.kc-live-uncertain { color:#92400e; }
+.kc-live-badge.kc-live-uncertain::before { background:#a16207; }
+@media (prefers-reduced-motion:no-preference) {
+  .kc-live-badge:not(.kc-live-uncertain)::before { animation:kc-live-pulse 1.8s ease-in-out infinite; }
+  @keyframes kc-live-pulse { 0%,100% { opacity:1; } 50% { opacity:.55; } }
+}
