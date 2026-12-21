@@ -4,7 +4,7 @@
 // Affichage : textContent seulement (aucun HTML venu du serveur) ; pas de logo externe (CSP) : pastilles aux couleurs.
 (function(){'use strict';
 const V=window.KokiFootVue,D=window.KokiFootDirect;
-const VUES=[['direct','● En direct'],['aujourdhui','Aujourd’hui'],['resultats','Résultats'],['calendrier','Calendrier'],['competitions','Compétitions'],['classements','Classements']];
+const VUES=[['direct','● En direct'],['aujourdhui','Aujourd’hui'],['avenir','À venir'],['resultats','Résultats'],['calendrier','Calendrier'],['competitions','Compétitions'],['classements','Classements']];
 const PORTEES=[['','Tout'],['Koki','Koki'],['Sénégal','Sénégal'],['International','International']];
 const DELAI=10000;
 const etat={visible:false,config:null,fabrique:null,direct:null,connexion:'arrete',accueil:null,vue:'direct',portee:'',competitions:null,choixComp:'',choixPoule:'',
@@ -72,9 +72,9 @@ function bandeauConnexion(){if(etat.connexion==='deconnecte'||etat.connexion==='
 
 // ───── Vue de la page Sport (onglet Football) ─────
 function vue(){
- const racine=n('section',undefined,'ft-racine');racine.setAttribute('aria-label','Football');etat.zone=racine;
+ const racine=n('section',undefined,'ft-racine');racine.setAttribute('aria-label','Football');etat.academyStop?.();etat.zone=racine;etat.academyZone=null;etat.academyKey='';
  dessiner();demarrerDirect().then(()=>{if(etat.zone===racine)dessiner();});
- etat.ecouteurs.add(()=>{if(etat.zone===racine&&racine.isConnected&&['direct','aujourdhui','resultats'].includes(etat.vue))dessiner();});
+ etat.ecouteurs.add(()=>{if(etat.zone===racine&&racine.isConnected&&['direct','aujourdhui','avenir','resultats'].includes(etat.vue))dessiner();});
  return racine;
 }
 function dessiner(){
@@ -84,8 +84,13 @@ function dessiner(){
  const filtres=n('div',undefined,'ft-filtres');filtres.setAttribute('aria-label','Portée');
  for(const [k,l] of PORTEES){const x=b(l,()=>{etat.portee=k;dessiner();},'ft-filtre');x.setAttribute('aria-pressed',String(etat.portee===k));filtres.append(x);}
  const contenu=n('div',undefined,'ft-contenu');
- racine.replaceChildren(nav,filtres,...[bandeauConnexion()].filter(Boolean),contenu);
- ({direct:vueDirect,aujourdhui:vueAujourdhui,resultats:vueResultats,calendrier:vueCalendrier,competitions:vueCompetitions,classements:vueClassements}[etat.vue])(contenu,g);
+ const academyVue=etat.vue==='avenir'?'calendrier':etat.vue;
+ const showAcademy=window.KokiClubs?.visible&&window.KokiAcademyMatches?.local(etat.portee)&&['direct','aujourdhui','calendrier','resultats'].includes(academyVue);
+ const key=showAcademy?academyVue:'';
+ if(etat.academyKey!==key){etat.academyStop?.();etat.academyKey=key;etat.academyZone=null;}
+ if(showAcademy&&!etat.academyZone){etat.academyZone=n('section',undefined,'ft-contenu');etat.academyStop=window.KokiAcademyMatches.mount(etat.academyZone,academyVue);}
+ racine.replaceChildren(nav,filtres,...[bandeauConnexion()].filter(Boolean),...[etat.academyZone].filter(Boolean),contenu);
+ ({direct:vueDirect,aujourdhui:vueAujourdhui,avenir:vueAvenir,resultats:vueResultats,calendrier:vueCalendrier,competitions:vueCompetitions,classements:vueClassements}[etat.vue])(contenu,g);
 }
 function liste(matchs,videTexte){if(!matchs.length)return [vide(videTexte)];const l=n('div',undefined,'ft-liste');l.append(...matchs.map(carteMatch));return [l];}
 function accueilFiltre(){return V.filtrer(etat.accueil||{},etat.portee);}
@@ -95,13 +100,14 @@ function attendreAccueil(contenu,g,suite){
  rpc('accueil').then(r=>{etat.accueil=r;if(g===etat.generation)dessiner();}).catch(e=>{if(g!==etat.generation)return;contenu.replaceChildren(erreur(e.message,dessiner));});
 }
 function vueDirect(contenu,g){attendreAccueil(contenu,g,()=>{const xs=(etat.direct?etat.direct.matchs():accueilFiltre().direct||[]).filter(V.enJeu).filter(m=>!etat.portee||m.competition?.portee===etat.portee);
- contenu.append(n('h3','● En direct','ft-titre ft-titre-direct'),...liste(xs,'Aucun match en cours. Consultez le programme du jour.'));
+ contenu.append(n('h3',etat.academyZone?'● Autres matchs en direct':'● En direct','ft-titre ft-titre-direct'),...liste(xs,etat.academyZone?'Aucun autre match en cours.':'Aucun match en cours. Consultez le programme du jour.'));
  if(!xs.length)contenu.append(b('Voir les matchs d’aujourd’hui',()=>{etat.vue='aujourdhui';dessiner();},'ft-bouton ft-bouton-clair'));});}
 function vueAujourdhui(contenu,g){attendreAccueil(contenu,g,()=>{const a=accueilFiltre(),cle=V.parJour([{date_match:new Date().toISOString()}])[0].cle;
  const tous=[...(etat.direct?etat.direct.matchs().filter(m=>!etat.portee||m.competition?.portee===etat.portee):a.direct||[]),...(a.a_venir||[]),...(a.resultats||[])];
  const vus=new Set(),xs=tous.filter(m=>!vus.has(m.id)&&vus.add(m.id)&&V.parJour([m])[0].cle===cle).sort((x,y)=>Date.parse(x.date_match)-Date.parse(y.date_match));
- contenu.append(n('h3','Aujourd’hui à Koki : '+V.jour(new Date().toISOString()),'ft-titre'),...liste(xs,'Aucun match aujourd’hui.'));});}
-function vueResultats(contenu,g){attendreAccueil(contenu,g,()=>{const xs=accueilFiltre().resultats||[];contenu.append(n('h3','✅ Résultats des 7 derniers jours','ft-titre'),...liste(xs,'Aucun résultat récent.'));});}
+ contenu.append(n('h3','Aujourd’hui à Koki : '+V.jour(new Date().toISOString()),'ft-titre'),...liste(xs,etat.academyZone?'Aucun autre match aujourd’hui.':'Aucun match aujourd’hui.'));});}
+function vueAvenir(contenu,g){attendreAccueil(contenu,g,()=>{const xs=(accueilFiltre().a_venir||[]).filter(m=>!V.enJeu(m)&&m.statut!=='Terminé');contenu.append(n('h3',etat.academyZone?'Autres matchs programmés':'Matchs programmés','ft-titre'),...liste(xs,etat.academyZone?'Aucun autre match programmé.':'Aucun match programmé.'));});}
+function vueResultats(contenu,g){attendreAccueil(contenu,g,()=>{const xs=accueilFiltre().resultats||[];contenu.append(n('h3','✅ Résultats des 7 derniers jours','ft-titre'),...liste(xs,etat.academyZone?'Aucun autre résultat récent.':'Aucun résultat récent.'));});}
 async function competitions(){if(!etat.competitions)etat.competitions=await rpc('competitions');return etat.competitions.filter(c=>!etat.portee||c.portee===etat.portee);}
 function choixCompetition(cs,contenu){
  if(!cs.some(c=>c.id===etat.choixComp)){etat.choixComp=cs[0]?.id||'';etat.choixPoule='';}
