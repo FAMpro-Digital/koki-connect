@@ -1,0 +1,31 @@
+name: Validation compositions PostgreSQL
+on:
+  pull_request:
+    paths:
+      - 'database/football-lineups.sql'
+      - 'database/test-football-lineups.sql'
+      - '.github/workflows/football-lineups-db.yml'
+permissions:
+  contents: read
+jobs:
+  football-lineups:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: disposable-test
+          POSTGRES_DB: lineups_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Valider chronomètre et compositions en base isolée
+        env:
+          PGPASSWORD: disposable-test
+        run: psql -h localhost -U postgres -d lineups_test -v ON_ERROR_STOP=1 -f database/test-football-lineups.sql
