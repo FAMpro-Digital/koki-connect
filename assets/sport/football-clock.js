@@ -91,18 +91,17 @@ function watch(zone,clubId,cards,initial){
   const stale=failed||ms()-last>30000;
   for(const [id,list] of cards){const row=rows.get(id);if(!row)continue;const {m,c}=row;
    for(const card of list){
-    root.KokiFootballLineup?.renderPublic(card,stale?{...m,lineup:null}:m);
     const score=card.querySelector('.kc-score');if(score)score.textContent=m.domicile+'  '+K.scoreTexte(m)+'  '+m.exterieur;
     let clock=card.querySelector('.kc-foot-clock');if(!clock){clock=n('p',undefined,'kc-foot-clock');card.append(clock);}
     clock.hidden=!c&&m.statut!=='En direct';
     const status=card.querySelector('.kc-match-status');if(status)liveStatus(status,root.KokiClubsDom.jour(m.date_match)+' · '+root.KokiClubsDom.heure(m.date_match)+(m.lieu?' · '+m.lieu:''),m.statut,stale);
-    clock.textContent=m.statut==='En direct'?(c?display(c,stale?Math.min(ms(),last+30000):ms())+(stale?' · Connexion faible, à confirmer':''):'En direct · Chrono non programmé'):m.statut==='Terminé'?'Terminé':c?.state==='ready'?'Durée : '+c.half+' min par mi-temps':m.statut;
+    clock.textContent=m.statut==='En direct'?(c?display(c,stale?Math.min(ms(),last+30000):ms()).replace(' · En direct','')+(stale?' · Connexion faible, à confirmer':''):'Chrono non programmé'):m.statut==='Terminé'?'Terminé':c?.state==='ready'?'Durée : '+c.half+' min par mi-temps':m.statut;
    }
   }
  }
  async function refresh(){if(busy||document.hidden||!zone.isConnected)return;busy=true;
   try{const data=await root.KokiClubsAPI.lecture('football_live',{id:clubId});if(!Array.isArray(data))throw Error('Réponse invalide');
-   const received=new Set(data.map(m=>m.id));for(const m of data)rows.set(m.id,{m,c:snapshot(m.clock)});for(const [id,row] of rows)if(!received.has(id)&&cards.has(id))rows.set(id,{m:{...row.m,statut:'Indisponible'},c:null});last=ms();failed=false;
+   const received=new Set(data.map(m=>m.id));for(const m of data){const original=initial.find(x=>x.id===m.id);if(original)Object.assign(original,m);rows.set(m.id,{m,c:snapshot(m.clock)});}for(const [id,row] of rows)if(!received.has(id)&&cards.has(id))rows.set(id,{m:{...row.m,statut:'Indisponible'},c:null});last=ms();failed=false;
   }catch{failed=true;}finally{busy=false;draw();}
  }
  const tick=setInterval(draw,1000),poll=setInterval(refresh,10000);draw();refresh();
